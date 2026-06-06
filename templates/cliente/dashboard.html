@@ -1,0 +1,232 @@
+{% extends "base.html" %}
+
+{% block title %}Mi Dashboard - Farmacias Bolivia{% endblock %}
+
+{% block page_header %}
+<div class="dashboard-hero card-glass p-4 p-md-5 mb-4 shadow-soft">
+    <div class="row align-items-center">
+        <div class="col-lg-8">
+            <span class="badge badge-accent mb-3">Bienvenido</span>
+            <h1 class="display-6 mb-3">Hola {{ session.cliente_nombre }}, tu farmacia digital está lista.</h1>
+            <p class="text-muted mb-4">Accede a tus pedidos, encuentra recomendaciones personalizadas y controla tu salud desde una interfaz moderna.</p>
+            <div class="d-flex flex-wrap gap-3">
+                <a href="{{ url_for('cliente_catalogo') }}" class="btn btn-primary btn-pill">Explorar productos</a>
+                <a href="{{ url_for('cliente_mis_pedidos') }}" class="btn btn-outline-accent btn-pill">Mis pedidos</a>
+            </div>
+        </div>
+        <div class="col-lg-4 text-lg-end">
+            <div class="dashboard-hero-stat card card-glass border-0 p-4 shadow-soft">
+                <span class="text-muted small">Tu ahorro estimado</span>
+                <h2 class="mt-2 mb-1">Bs. {{ "%.2f"|format((total_gastado|default(0)|float) * 0.05) }}</h2>
+                <p class="text-muted mb-0">Solo por ser cliente fiel</p>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="row g-4 mb-4">
+    <div class="col-md-4">
+        <article class="dashboard-metric card card-glass h-100 shadow-soft p-4">
+            <div class="d-flex align-items-start justify-content-between gap-3">
+                <div>
+                    <span class="text-muted text-uppercase small">Total gastado</span>
+                    <h3 class="mt-3 mb-0">Bs. {{ "%.2f"|format(total_gastado|default(0)|float) }}</h3>
+                </div>
+                <div class="metric-icon bg-primary bg-opacity-10 text-primary rounded-circle d-flex align-items-center justify-content-center">
+                    <i class="fas fa-dollar-sign fa-lg"></i>
+                </div>
+            </div>
+        </article>
+    </div>
+    <div class="col-md-4">
+        <article class="dashboard-metric card card-glass h-100 shadow-soft p-4">
+            <div class="d-flex align-items-start justify-content-between gap-3">
+                <div>
+                    <span class="text-muted text-uppercase small">Pedidos realizados</span>
+                    <h3 class="mt-3 mb-0">{{ pedidos|length|default(0) }}</h3>
+                </div>
+                <div class="metric-icon bg-info bg-opacity-10 text-info rounded-circle d-flex align-items-center justify-content-center">
+                    <i class="fas fa-truck fa-lg"></i>
+                </div>
+            </div>
+        </article>
+    </div>
+    <div class="col-md-4">
+        <article class="dashboard-metric card card-glass h-100 shadow-soft p-4">
+            <div class="d-flex align-items-start justify-content-between gap-3">
+                <div>
+                    <span class="text-muted text-uppercase small">Pedidos pendientes</span>
+                    <h3 class="mt-3 mb-0">{{ pedidos_pendientes|default(0) }}</h3>
+                </div>
+                <div class="metric-icon bg-warning bg-opacity-10 text-warning rounded-circle d-flex align-items-center justify-content-center">
+                    <i class="fas fa-clock fa-lg"></i>
+                </div>
+            </div>
+        </article>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-xl-8">
+        <div class="card card-glass border-0 shadow-soft h-100">
+            <div class="card-header border-0 bg-transparent px-4 pt-4">
+                <h5 class="mb-0">Últimos pedidos</h5>
+            </div>
+            <div class="card-body px-4 pb-4">
+                {% if pedidos %}
+                <div class="row g-3">
+                    {% for pedido in pedidos %}
+                    <div class="col-12">
+                        <div class="order-card card card-glass border-0 p-3 shadow-sm">
+                            <div class="d-flex flex-column flex-md-row align-items-start align-items-md-center justify-content-between gap-3">
+                                <div>
+                                    <span class="text-muted small">Pedido #{{ pedido.numero_pedido }}</span>
+                                    <h5 class="mb-1">Bs. {{ "%.2f"|format(pedido.total|float) }}</h5>
+                                    <p class="text-muted mb-0">{{ pedido.fecha_pedido.strftime('%d/%m/%Y') if pedido.fecha_pedido else 'N/A' }}</p>
+                                </div>
+                                <div class="text-end">
+                                    {% if pedido.estado_pedido == 'PENDIENTE' %}
+                                        <span class="status-pill warning">Pendiente</span>
+                                    {% elif pedido.estado_pedido == 'CONFIRMADO' %}
+                                        <span class="status-pill info">Confirmado</span>
+                                    {% elif pedido.estado_pedido == 'PREPARANDO' %}
+                                        <span class="status-pill warning">Preparando</span>
+                                    {% elif pedido.estado_pedido == 'ENVIADO' %}
+                                        <span class="status-pill success">Enviado</span>
+                                    {% elif pedido.estado_pedido == 'ENTREGADO' %}
+                                        <span class="status-pill success">Entregado</span>
+                                    {% else %}
+                                        <span class="status-pill danger">Cancelado</span>
+                                    {% endif %}
+                                    <div class="mt-3">
+                                        <a href="{{ url_for('cliente_mis_pedidos') }}" class="btn btn-sm btn-outline-primary btn-pill">Ver detalle</a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% else %}
+                <div class="dashboard-empty-state py-5 text-center">
+                    <i class="fas fa-shopping-bag fa-3x text-muted mb-3"></i>
+                    <h5 class="mb-2">Todavía no tienes pedidos.</h5>
+                    <p class="text-muted mb-3">Navega por el catálogo y añade tus productos favoritos.</p>
+                    <a href="{{ url_for('cliente_catalogo') }}" class="btn btn-primary btn-pill">Ir al catálogo</a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-xl-4">
+        <div class="card card-glass border-0 shadow-soft h-100">
+            <div class="card-header border-0 bg-transparent px-4 pt-4">
+                <h5 class="mb-0">Recomendaciones</h5>
+            </div>
+            <div class="card-body px-4 pb-4">
+                {% if recomendaciones %}
+                    <div class="row g-3">
+                        {% for producto in recomendaciones %}
+                        <div class="col-12">
+                            <div class="recommendation-card card card-glass border-0 p-3 shadow-sm d-flex align-items-center gap-3">
+                                <div class="recommendation-icon rounded-circle bg-primary bg-opacity-15 d-flex align-items-center justify-content-center text-primary">
+                                    <i class="fas fa-pills"></i>
+                                </div>
+                                <div class="flex-grow-1">
+                                    <h6 class="mb-1">{{ producto.nombre_comercial }}</h6>
+                                    <p class="text-muted small mb-0">Bs. {{ "%.2f"|format(producto.precio_venta|float) }}</p>
+                                </div>
+                                <button class="btn btn-sm btn-outline-primary agregar-carrito btn-pill"
+                                        data-id="{{ producto.id_medicamento }}"
+                                        data-nombre="{{ producto.nombre_comercial }}"
+                                        data-precio="{{ producto.precio_venta }}">
+                                    <i class="fas fa-cart-plus"></i>
+                                </button>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="text-center py-5 text-muted">
+                        <i class="fas fa-star fa-2x mb-3"></i>
+                        <p>No hay recomendaciones disponibles.</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4">
+    <div class="col-md-6 col-xl-3">
+        <a href="{{ url_for('cliente_catalogo') }}" class="quick-action-card card card-glass border-0 shadow-soft text-center text-decoration-none p-4 h-100">
+            <div class="mb-3 text-primary"><i class="fas fa-search fa-2x"></i></div>
+            <h6>Buscar productos</h6>
+            <p class="text-muted small mb-0">Encuentra tu medicamento en segundos.</p>
+        </a>
+    </div>
+    <div class="col-md-6 col-xl-3">
+        <a href="{{ url_for('cliente_carrito') }}" class="quick-action-card card card-glass border-0 shadow-soft text-center text-decoration-none p-4 h-100">
+            <div class="mb-3 text-success"><i class="fas fa-shopping-cart fa-2x"></i></div>
+            <h6>Mi carrito</h6>
+            <p class="text-muted small mb-0">Revisa lo que tienes reservado.</p>
+        </a>
+    </div>
+    <div class="col-md-6 col-xl-3">
+        <a href="{{ url_for('cliente_mis_pedidos') }}" class="quick-action-card card card-glass border-0 shadow-soft text-center text-decoration-none p-4 h-100">
+            <div class="mb-3 text-info"><i class="fas fa-truck fa-2x"></i></div>
+            <h6>Mis pedidos</h6>
+            <p class="text-muted small mb-0">Consulta el estado de tus compras.</p>
+        </a>
+    </div>
+    <div class="col-md-6 col-xl-3">
+        <a href="{{ url_for('cliente_perfil') }}" class="quick-action-card card card-glass border-0 shadow-soft text-center text-decoration-none p-4 h-100">
+            <div class="mb-3 text-secondary"><i class="fas fa-user fa-2x"></i></div>
+            <h6>Mi perfil</h6>
+            <p class="text-muted small mb-0">Actualiza tus datos y preferencias.</p>
+        </a>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.querySelectorAll('.agregar-carrito').forEach(function(btn) {
+    btn.addEventListener('click', function() {
+        var id = this.getAttribute('data-id');
+        var nombre = this.getAttribute('data-nombre');
+        var precio = this.getAttribute('data-precio');
+
+        fetch('/api/carrito/agregar', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({
+                producto_id: id,
+                nombre: nombre,
+                cantidad: 1,
+                precio: precio
+            })
+        })
+        .then(function(response) { return response.json(); })
+        .then(function(data) {
+            if (data.success) {
+                var contador = document.getElementById('carrito-count');
+                if (contador) {
+                    contador.textContent = data.carrito_items;
+                    contador.style.display = 'inline-block';
+                }
+                alert('Producto agregado al carrito');
+            } else {
+                alert('Error: ' + (data.error || 'No se pudo agregar'));
+            }
+        })
+        .catch(function(error) {
+            alert('Error: ' + error);
+        });
+    });
+});
+</script>
+{% endblock %}

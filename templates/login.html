@@ -1,0 +1,185 @@
+{% extends "base.html" %}
+
+{% block title %}Iniciar Sesión - Farmacias Bolivia{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6 col-lg-5">
+            <!-- Tarjeta con Glassmorphism Premium -->
+            <div class="card card-glass shadow-soft border-0 rounded-xl overflow-hidden mt-4">
+                
+                <!-- Encabezado con Degradado de Marca -->
+                <div class="p-4 text-center text-white" style="background: linear-gradient(135deg, var(--color-primary), var(--color-accent));">
+                    <div class="avatar-circle mb-2 shadow-soft" style="background: rgba(255,255,255,0.2); width: 60px; height: 60px;">
+                        <i class="fas fa-lock-open fs-3"></i>
+                    </div>
+                    <h3 class="mb-1 fw-bold">Farmacias Bolivia</h3>
+                    <p class="mb-0 small text-white-50">Acceso seguro al portal health-tech</p>
+                </div>
+                
+                <div class="card-body p-4">
+                    <!-- Pestañas de selección con estilos modernos -->
+                    <ul class="nav nav-pills nav-fill mb-4 p-1 bg-light rounded-pill shadow-inner" id="loginTab" role="tablist" style="background: var(--muted) !important;">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active rounded-pill fw-bold" id="admin-tab" data-bs-toggle="tab" 
+                                    data-bs-target="#admin" type="button" role="tab" style="padding: 0.6rem 1rem; transition: all 0.25s ease;">
+                                <i class="fas fa-user-shield me-2"></i>Personal
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link rounded-pill fw-bold" id="cliente-tab" data-bs-toggle="tab" 
+                                    data-bs-target="#cliente" type="button" role="tab" style="padding: 0.6rem 1rem; transition: all 0.25s ease;">
+                                <i class="fas fa-user me-2"></i>Cliente
+                            </button>
+                        </li>
+                    </ul>
+                    
+                    <!-- Contenido de pestañas -->
+                    <div class="tab-content" id="loginTabContent">
+                        
+                        <!-- Login Administrativo -->
+                        <div class="tab-pane fade show active" id="admin" role="tabpanel">
+                            <form method="POST" action="{{ url_for('login') }}" class="validar-form">
+                                <input type="hidden" name="tipo" value="admin">
+                                
+                                <div class="mb-3">
+                                    <label for="admin_identificador" class="form-label fw-semibold mb-1">
+                                        <i class="fas fa-id-card text-primary me-1"></i> CI o Nombre de Usuario
+                                    </label>
+                                    <input id="admin_identificador" type="text" class="form-control input-modern" name="identificador" 
+                                           placeholder="Ej: ADMIN001 o admin_central" required>
+                                </div>
+                                
+                                <div class="mb-4">
+                                    <label for="admin_password" class="form-label fw-semibold mb-1">
+                                        <i class="fas fa-key text-primary me-1"></i> Contraseña
+                                    </label>
+                                    <div class="input-group">
+                                        <input id="admin_password" type="password" class="form-control input-modern border-end-0" name="password" 
+                                               placeholder="••••••••" required
+                                               style="border-top-right-radius: 0 !important; border-bottom-right-radius: 0 !important;">
+                                        <button class="btn btn-outline-light btn-toggle-password-admin" type="button" 
+                                                style="border-top-right-radius: 16px !important; border-bottom-right-radius: 16px !important; border: 1px solid rgba(15,23,42,0.12); border-left: none; background: var(--surface);">
+                                            <i class="fas fa-eye text-primary" id="togglePasswordIconAdmin"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                                
+                                <div class="d-grid mb-3">
+                                    <button type="submit" class="btn btn-primary btn-pill shadow-soft">
+                                        <i class="fas fa-sign-in-alt me-2"></i>Ingresar como Personal
+                                    </button>
+                                </div>
+                            </form>
+                            
+                            <div class="alert alert-info small rounded-4 shadow-soft border-0 mt-3 p-3" style="background: rgba(79, 70, 229, 0.08); border-left: 4px solid var(--color-primary) !important;">
+                                <div class="fw-bold mb-2"><i class="fas fa-info-circle me-1"></i> Credenciales de prueba:</div>
+                                <ul class="mb-0 ps-3">
+                                    <li><strong>Admin:</strong> ADMIN001 / admin123</li>
+                                    <li><strong>Farmacéutico:</strong> FARM001 / admin123</li>
+                                    <li><strong>Cajero:</strong> CAJA001 / admin123</li>
+                                </ul>
+                            </div>
+                        </div>
+                        
+                        <!-- Login Cliente -->
+                        <div class="tab-pane fade" id="cliente" role="tabpanel">
+                            <form method="POST" action="{{ url_for('login') }}" class="validar-form">
+                                <input type="hidden" name="tipo" value="cliente">
+                                
+                                <div class="mb-3">
+                                    <label for="cliente_identificador" class="form-label fw-semibold mb-1">
+                                        <i class="fas fa-envelope text-accent me-1"></i> CI o Correo Electrónico
+                                    </label>
+                                    <input id="cliente_identificador" type="text" class="form-control input-modern" name="identificador" 
+                                           placeholder="Ej: 12483475 o leo@test.com" required>
+                                </div>
+                                
+                                <div class="mb-4">
+                                    <label for="cliente_password" class="form-label fw-semibold mb-1">
+                                        <i class="fas fa-key text-accent me-1"></i> Contraseña
+                                    </label>
+                                    <div class="input-group">
+                                        <input id="cliente_password" type="password" class="form-control input-modern border-end-0" name="password" 
+                                               placeholder="••••••••" required
+                                               style="border-top-right-radius: 0 !important; border-bottom-right-radius: 0 !important;">
+                                        <button class="btn btn-outline-light btn-toggle-password-cliente" type="button" 
+                                                style="border-top-right-radius: 16px !important; border-bottom-right-radius: 16px !important; border: 1px solid rgba(15,23,42,0.12); border-left: none; background: var(--surface);">
+                                            <i class="fas fa-eye text-accent" id="togglePasswordIconCliente"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                                
+                                <div class="d-grid mb-4">
+                                    <button type="submit" class="btn btn-primary btn-pill shadow-soft" style="background: var(--color-accent); border: none;">
+                                        <i class="fas fa-sign-in-alt me-2"></i>Ingresar como Cliente
+                                    </button>
+                                </div>
+                            </form>
+                            
+                            <hr class="my-4" style="opacity: 0.1;">
+                            
+                            <div class="text-center">
+                                <p class="mb-2 text-muted small">¿Eres nuevo en la plataforma?</p>
+                                <a href="{{ url_for('registro_cliente') }}" class="btn btn-outline-accent btn-pill w-100 fw-bold">
+                                    <i class="fas fa-user-plus me-2"></i>Registrarme como Cliente
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    /* Estilos interactivos para las pestañas */
+    #loginTab .nav-link {
+        color: var(--text-default);
+        opacity: 0.7;
+    }
+    #loginTab .nav-link.active {
+        background: linear-gradient(135deg, var(--color-primary), var(--color-accent)) !important;
+        color: #ffffff !important;
+        opacity: 1;
+        box-shadow: 0 4px 15px rgba(50, 32, 143, 0.25);
+    }
+    .theme-dark #loginTab .nav-link.active {
+        box-shadow: 0 4px 15px rgba(39, 182, 168, 0.35);
+    }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    $(document).ready(function() {
+        // Controlar visibilidad de contraseña administrativa
+        $('.btn-toggle-password-admin').on('click', function() {
+            var passwordField = $('#admin_password');
+            var icon = $('#togglePasswordIconAdmin');
+            if (passwordField.attr('type') === 'password') {
+                passwordField.attr('type', 'text');
+                icon.removeClass('fa-eye').addClass('fa-eye-slash');
+            } else {
+                passwordField.attr('type', 'password');
+                icon.removeClass('fa-eye-slash').addClass('fa-eye');
+            }
+        });
+
+        // Controlar visibilidad de contraseña cliente
+        $('.btn-toggle-password-cliente').on('click', function() {
+            var passwordField = $('#cliente_password');
+            var icon = $('#togglePasswordIconCliente');
+            if (passwordField.attr('type') === 'password') {
+                passwordField.attr('type', 'text');
+                icon.removeClass('fa-eye').addClass('fa-eye-slash');
+            } else {
+                passwordField.attr('type', 'password');
+                icon.removeClass('fa-eye-slash').addClass('fa-eye');
+            }
+        });
+    });
+</script>
+{% endblock %}

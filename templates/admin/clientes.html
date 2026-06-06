@@ -1,0 +1,344 @@
+{% extends "base.html" %}
+
+{% block title %}Gestión de Clientes - Farmacias Bolivia{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="mb-1"><i class="fas fa-users"></i> Gestión de Clientes</h2>
+            <p class="text-muted mb-0">Visualiza la cartera de clientes y accede rápidamente a su historial de compras.</p>
+        </div>
+        <button id="modalNuevoCliente" class="btn btn-primary" type="button">
+            <i class="fas fa-plus me-2"></i> Nuevo Cliente
+        </button>
+    </div>
+
+    <div class="card shadow mb-4">
+        <div class="card-body">
+            <div class="row g-3 align-items-end">
+                <div class="col-lg-5">
+                    <label for="searchCliente" class="form-label text-uppercase text-muted small">Buscar</label>
+                    <input type="text" id="searchCliente" class="form-control input-modern" placeholder="Nombre, CI o email...">
+                </div>
+                <div class="col-lg-4">
+                    <label for="filtroActivo" class="form-label text-uppercase text-muted small">Estado</label>
+                    <select id="filtroActivo" class="form-select input-modern">
+                        <option value="">Todos</option>
+                        <option value="1">Activos</option>
+                        <option value="0">Inactivos</option>
+                    </select>
+                </div>
+                <div class="col-lg-3 d-flex gap-2">
+                    <button class="btn btn-primary flex-fill" onclick="buscarClientes()">
+                        <i class="fas fa-search me-2"></i> Buscar
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4" id="clientesGrid">
+        {% for cliente in clientes %}
+        <div class="col-xl-4 col-lg-6">
+            <article class="card admin-card h-100 shadow-sm">
+                <div class="card-header d-flex justify-content-between align-items-start gap-3">
+                    <div>
+                        <h5 class="mb-1">{{ cliente.nombre }} {{ cliente.apellido_paterno }} {{ cliente.apellido_materno or '' }}</h5>
+                        <p class="text-muted small mb-0">CI: {{ cliente.ci }}</p>
+                    </div>
+                    <span class="status-pill {{ 'success' if cliente.activo else 'danger' }}">
+                        {{ 'Activo' if cliente.activo else 'Inactivo' }}
+                    </span>
+                </div>
+                <div class="card-body">
+                    <p class="mb-2"><strong>Email:</strong> {{ cliente.email }}</p>
+                    <p class="mb-2"><strong>Teléfono:</strong> {{ cliente.telefono or 'N/A' }}</p>
+                    <p class="mb-2"><strong>Dirección:</strong> {{ cliente.direccion or 'N/A' }}</p>
+                    <p class="mb-0 text-muted small"><strong>Registro:</strong> {{ cliente.fecha_registro.strftime('%d/%m/%Y') if cliente.fecha_registro else 'N/A' }}</p>
+                </div>
+                <div class="card-footer bg-transparent border-top d-flex flex-wrap gap-2">
+                    <button class="btn btn-sm btn-outline-info btn-ver-historial" data-id="{{ cliente.id_cliente }}">
+                        <i class="fas fa-history me-1"></i> Historial
+                    </button>
+                    <button class="btn btn-sm btn-outline-primary btn-editar-cliente"
+                            data-id="{{ cliente.id_cliente }}"
+                            data-ci="{{ cliente.ci }}"
+                            data-nombre="{{ cliente.nombre }}"
+                            data-apellido-paterno="{{ cliente.apellido_paterno }}"
+                            data-apellido-materno="{{ cliente.apellido_materno or '' }}"
+                            data-email="{{ cliente.email }}"
+                            data-telefono="{{ cliente.telefono or '' }}"
+                            data-direccion="{{ cliente.direccion or '' }}">
+                        <i class="fas fa-edit me-1"></i> Editar
+                    </button>
+                    {% if cliente.activo %}
+                    <button class="btn btn-sm btn-outline-danger btn-desactivar" data-id="{{ cliente.id_cliente }}">
+                        <i class="fas fa-ban me-1"></i> Desactivar
+                    </button>
+                    {% else %}
+                    <button class="btn btn-sm btn-outline-success btn-activar" data-id="{{ cliente.id_cliente }}">
+                        <i class="fas fa-check me-1"></i> Activar
+                    </button>
+                    {% endif %}
+                </div>
+            </article>
+        </div>
+        {% else %}
+        <div class="col-12">
+            <div class="card admin-card shadow-sm p-5 text-center">
+                <h5 class="mb-2">No hay clientes registrados</h5>
+                <p class="text-muted mb-0">Agrega nuevos clientes para comenzar a construir tu base de datos.</p>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- Modal Nuevo/Editar Cliente -->
+<div class="modal fade" id="modalCliente" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title" id="modalClienteTitle"><i class="fas fa-user-plus"></i> Nuevo Cliente</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="formCliente">
+                    <input type="hidden" id="cliente_id" name="id_cliente">
+                    <div class="mb-3">
+                        <label for="ci">CI (Cédula de Identidad) *</label>
+                        <input type="text" id="ci" name="ci" class="form-control" required>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <label for="nombre">Nombre *</label>
+                            <input type="text" id="nombre" name="nombre" class="form-control" required>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label for="apellido_paterno">Apellido Paterno *</label>
+                            <input type="text" id="apellido_paterno" name="apellido_paterno" class="form-control" required>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label for="apellido_materno">Apellido Materno</label>
+                            <input type="text" id="apellido_materno" name="apellido_materno" class="form-control">
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label for="email">Email *</label>
+                        <input type="email" id="email" name="email" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="telefono">Teléfono</label>
+                        <input type="tel" id="telefono" name="telefono" class="form-control">
+                    </div>
+                    <div class="mb-3">
+                        <label for="direccion">Dirección</label>
+                        <textarea id="direccion" name="direccion" class="form-control" rows="2"></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button class="btn btn-primary" onclick="guardarCliente()">
+                    <i class="fas fa-save"></i> Guardar
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Historial Compras -->
+<div class="modal fade" id="modalHistorial" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-info text-white">
+                <h5 class="modal-title"><i class="fas fa-history"></i> Historial de Compras</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="historialBody">
+                <div class="text-center">Cargando...</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+    // Editar cliente
+    $(document).on('click', '.btn-editar-cliente', function() {
+        var btn = $(this);
+        $('#modalClienteTitle').html('<i class="fas fa-edit"></i> Editar Cliente');
+        $('#cliente_id').val(btn.data('id'));
+        $('#ci').val(btn.data('ci')).prop('readonly', true);
+        $('#nombre').val(btn.data('nombre'));
+        $('#apellido_paterno').val(btn.data('apellido-paterno'));
+        $('#apellido_materno').val(btn.data('apellido-materno'));
+        $('#email').val(btn.data('email'));
+        $('#telefono').val(btn.data('telefono'));
+        $('#direccion').val(btn.data('direccion'));
+        $('#modalCliente').modal('show');
+    });
+    
+    // Nuevo cliente
+    $('#modalNuevoCliente').on('click', function() {
+        $('#modalClienteTitle').html('<i class="fas fa-user-plus"></i> Nuevo Cliente');
+        $('#formCliente')[0].reset();
+        $('#cliente_id').val('');
+        $('#ci').prop('readonly', false);
+        $('#modalCliente').modal('show');
+    });
+    
+    // Desactivar cliente
+    $(document).on('click', '.btn-desactivar', function() {
+        var id = $(this).data('id');
+        if (confirm('¿Desactivar este cliente? No podrá realizar compras.')) {
+            cambiarEstadoCliente(id, false);
+        }
+    });
+    
+    // Activar cliente
+    $(document).on('click', '.btn-activar', function() {
+        var id = $(this).data('id');
+        if (confirm('¿Activar este cliente?')) {
+            cambiarEstadoCliente(id, true);
+        }
+    });
+    
+    // Ver historial
+    $(document).on('click', '.btn-ver-historial', function() {
+        var id = $(this).data('id');
+        verHistorialCliente(id);
+    });
+});
+
+function guardarCliente() {
+    var id = $('#cliente_id').val();
+    var url = id ? '/api/clientes/actualizar' : '/api/clientes/crear';
+    
+    mostrarLoading();
+    
+    $.ajax({
+        url: url,
+        method: 'POST',
+        data: $('#formCliente').serialize(),
+        success: function(response) {
+            if (response.success) {
+                mostrarNotificacion(id ? 'Cliente actualizado' : 'Cliente creado', 'success');
+                setTimeout(function() { location.reload(); }, 1500);
+            } else {
+                mostrarNotificacion(response.error || 'Error al guardar', 'danger');
+            }
+        },
+        error: function() {
+            mostrarNotificacion('Error al guardar cliente', 'danger');
+        },
+        complete: function() {
+            ocultarLoading();
+            $('#modalCliente').modal('hide');
+        }
+    });
+}
+
+function cambiarEstadoCliente(id, activo) {
+    mostrarLoading();
+    
+    $.ajax({
+        url: '/api/clientes/cambiar-estado',
+        method: 'POST',
+        contentType: 'application/json',
+        data: JSON.stringify({ id_cliente: id, activo: activo }),
+        success: function(response) {
+            if (response.success) {
+                mostrarNotificacion('Estado actualizado', 'success');
+                setTimeout(function() { location.reload(); }, 1000);
+            } else {
+                mostrarNotificacion(response.error || 'Error al cambiar estado', 'danger');
+            }
+        },
+        complete: function() {
+            ocultarLoading();
+        }
+    });
+}
+
+function verHistorialCliente(id) {
+    $('#modalHistorial').modal('show');
+    $('#historialBody').html('<div class="text-center">Cargando...</div>');
+    
+    $.ajax({
+        url: '/api/clientes/historial/' + id,
+        method: 'GET',
+        success: function(response) {
+            var html = '';
+            if (response.compras && response.compras.length > 0) {
+                html = '<div class="table-responsive">';
+                html += '<table class="table">';
+                html += '<thead><tr><th>Fecha</th><th>Total</th><th>Sucursal</th><th>Productos</th></tr></thead><tbody>';
+                for (var i = 0; i < response.compras.length; i++) {
+                    var c = response.compras[i];
+                    html += '<tr>';
+                    html += '<td>' + (c.fecha || 'N/A') + '</td>';
+                    html += '<td>Bs. ' + (parseFloat(c.total).toFixed(2) || '0.00') + '</td>';
+                    html += '<td>' + (c.sucursal || 'N/A') + '</td>';
+                    html += '<td>' + (c.productos || 0) + '</td>';
+                    html += '</tr>';
+                }
+                html += '</tbody></table></div>';
+            } else {
+                html = '<div class="alert alert-info">No hay compras registradas</div>';
+            }
+            $('#historialBody').html(html);
+        },
+        error: function() {
+            $('#historialBody').html('<div class="alert alert-danger">Error al cargar historial</div>');
+        }
+    });
+}
+
+function buscarClientes() {
+    var search = $('#searchCliente').val();
+    var activo = $('#filtroActivo').val();
+    window.location.href = '/admin/clientes?search=' + search + '&activo=' + activo;
+}
+
+function mostrarNotificacion(mensaje, tipo) {
+    var icono = tipo === 'success' ? 'check-circle' : (tipo === 'danger' ? 'exclamation-circle' : 'info-circle');
+    var alertDiv = $(
+        '<div class="alert alert-' + tipo + ' alert-dismissible fade show position-fixed top-0 end-0 m-3" ' +
+        'style="z-index: 9999; min-width: 300px;" role="alert">' +
+        '<i class="fas fa-' + icono + ' me-2"></i>' +
+        mensaje +
+        '<button type="button" class="btn-close" data-bs-dismiss="alert"></button>' +
+        '</div>'
+    );
+    $('body').append(alertDiv);
+    setTimeout(function() { 
+        alertDiv.fadeOut('slow', function() { 
+            $(this).remove(); 
+        }); 
+    }, 3000);
+}
+
+function mostrarLoading() {
+    if ($('.spinner-overlay').length === 0) {
+        $('body').append(
+            '<div class="spinner-overlay position-fixed top-0 start-0 w-100 h-100 bg-dark bg-opacity-50 d-flex justify-content-center align-items-center" ' +
+            'style="z-index: 9999;">' +
+            '<div class="spinner-border text-light" role="status" style="width: 3rem; height: 3rem;">' +
+            '<span class="visually-hidden">Cargando...</span>' +
+            '</div>' +
+            '</div>'
+        );
+    }
+}
+
+function ocultarLoading() {
+    $('.spinner-overlay').fadeOut('fast', function() { 
+        $(this).remove(); 
+    });
+}
+</script>
+{% endblock %}
+{% endblock %}

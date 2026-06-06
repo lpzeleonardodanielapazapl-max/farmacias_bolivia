@@ -1,0 +1,558 @@
+{% extends "base.html" %}
+
+{% block title %}Gestión de Medicamentos - Farmacias Bolivia{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="mb-1"><i class="fas fa-pills"></i> Gestión de Medicamentos</h2>
+            <p class="text-muted mb-0">Administra tu catálogo de productos, controla stock y recetas desde una vista limpia.</p>
+        </div>
+        <button class="btn btn-primary" type="button" data-bs-toggle="modal" data-bs-target="#modalMedicamento" onclick="resetFormulario()">
+            <i class="fas fa-plus me-2"></i> Nuevo Medicamento
+        </button>
+    </div>
+
+    <div class="card shadow mb-4">
+        <div class="card-body">
+            <div class="row g-3 align-items-end">
+                <div class="col-lg-4">
+                    <label for="searchMedicamento" class="form-label text-uppercase text-muted small">Buscar</label>
+                    <input type="text" id="searchMedicamento" class="form-control input-modern" placeholder="Nombre o código de barras...">
+                </div>
+                <div class="col-lg-3">
+                    <label for="filtroReceta" class="form-label text-uppercase text-muted small">Receta</label>
+                    <select id="filtroReceta" class="form-select input-modern">
+                        <option value="">Todos</option>
+                        <option value="1">Con Receta</option>
+                        <option value="0">Venta Libre</option>
+                    </select>
+                </div>
+                <div class="col-lg-2">
+                    <label for="filtroActivo" class="form-label text-uppercase text-muted small">Estado</label>
+                    <select id="filtroActivo" class="form-select input-modern">
+                        <option value="">Todos</option>
+                        <option value="1">Activos</option>
+                        <option value="0">Inactivos</option>
+                    </select>
+                </div>
+                <div class="col-lg-3 d-flex gap-2">
+                    <button class="btn btn-primary flex-fill" onclick="buscarMedicamentos()">
+                        <i class="fas fa-search me-2"></i> Buscar
+                    </button>
+                    <button class="btn btn-success flex-fill" onclick="exportarMedicamentos()">
+                        <i class="fas fa-file-excel"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4" id="medicamentosGrid">
+        {% for med in medicamentos %}
+        <div class="col-xl-4 col-lg-6">
+            <article class="card admin-card h-100 shadow-sm">
+                <div class="card-header d-flex justify-content-between align-items-start gap-3">
+                    <div class="d-flex align-items-center gap-3">
+                        <img src="{{ url_for('static', filename='img/' ~ med.imagen_url) if med.imagen_url else url_for('static', filename='img/placeholder.svg') }}" alt="{{ med.nombre_comercial }}" style="width: 50px; height: 50px; object-fit: contain;" class="rounded border">
+                        <div>
+                            <h5 class="mb-1">{{ med.nombre_comercial }}</h5>
+                            <p class="text-muted small mb-0">{{ med.codigo_barras }}</p>
+                        </div>
+                    </div>
+                    <span class="status-pill {{ 'success' if med.activo else 'danger' }}">
+                        {{ 'Activo' if med.activo else 'Inactivo' }}
+                    </span>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex flex-wrap gap-2 mb-3">
+                        <span class="status-pill {{ 'danger' if med.requiere_receta else 'success' }}">
+                            <i class="fas fa-prescription"></i>
+                            {{ 'Receta' if med.requiere_receta else 'Venta Libre' }}
+                        </span>
+                        {% if med.requiere_refrigeracion %}
+                        <span class="status-pill warning"><i class="fas fa-snowflake"></i> Refrigeración</span>
+                        {% endif %}
+                    </div>
+
+                    <div class="row g-2 mb-3 text-smaller">
+                        <div class="col-6">
+                            <small class="text-muted">Precio</small>
+                            <div class="fw-bold text-primary">Bs. {{ "%.2f"|format(med.precio_venta|default(0)|float) }}</div>
+                        </div>
+                        <div class="col-6">
+                            <small class="text-muted">Stock</small>
+                            <div>
+                                {% if med.stock_total is not none %}
+                                    <span class="badge {{ 'bg-danger' if med.stock_total <= med.stock_minimo else 'bg-success' }}">{{ med.stock_total }}</span>
+                                {% else %}
+                                    <span class="badge bg-secondary">0</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <small class="text-muted">Mínimo</small>
+                            <div>{{ med.stock_minimo|default(0) }}</div>
+                        </div>
+                        <div class="col-6">
+                            <small class="text-muted">Concentración</small>
+                            <div>{{ med.concentracion or '—' }}</div>
+                        </div>
+                    </div>
+
+                    <p class="text-muted small mb-2"><strong>Genérico:</strong> {{ med.nombre_generico or 'N/A' }}</p>
+                    <p class="text-muted small mb-2"><strong>Presentación:</strong> {{ med.presentacion or 'N/A' }}</p>
+                    <p class="text-muted small mb-0"><strong>Categoría:</strong> <span class="badge bg-light text-dark border">{{ med.categoria or 'Sin categoría' }}</span></p>
+                </div>
+                <div class="card-footer bg-transparent border-top d-flex flex-wrap gap-2">
+                    <button class="btn btn-sm btn-outline-info btn-ver-stock" data-id="{{ med.id_medicamento }}" data-nombre="{{ med.nombre_comercial }}">
+                        <i class="fas fa-boxes me-1"></i> Stock
+                    </button>
+                    <button class="btn btn-sm btn-outline-primary btn-editar-medicamento"
+                            data-id="{{ med.id_medicamento }}"
+                            data-codigo="{{ med.codigo_barras }}"
+                            data-nombre="{{ med.nombre_comercial }}"
+                            data-generico="{{ med.nombre_generico or '' }}"
+                            data-principio="{{ med.principio_activo or '' }}"
+                            data-concentracion="{{ med.concentracion or '' }}"
+                            data-forma="{{ med.forma_farmaceutica or '' }}"
+                            data-presentacion="{{ med.presentacion or '' }}"
+                            data-precio-compra="{{ med.precio_compra }}"
+                            data-precio-venta="{{ med.precio_venta }}"
+                            data-stock-minimo="{{ med.stock_minimo }}"
+                            data-receta="{{ med.requiere_receta|int }}"
+                            data-refrigeracion="{{ med.requiere_refrigeracion|int }}"
+                            data-descripcion="{{ med.descripcion or '' }}"
+                            data-imagen="{{ med.imagen_url or '' }}"
+                            data-categoria="{{ med.categoria or '' }}">
+                        <i class="fas fa-edit me-1"></i> Editar
+                    </button>
+                    {% if med.activo %}
+                    <button class="btn btn-sm btn-outline-danger btn-desactivar" data-id="{{ med.id_medicamento }}">
+                        <i class="fas fa-ban me-1"></i> Desactivar
+                    </button>
+                    {% else %}
+                    <button class="btn btn-sm btn-outline-success btn-activar" data-id="{{ med.id_medicamento }}">
+                        <i class="fas fa-check me-1"></i> Activar
+                    </button>
+                    {% endif %}
+                </div>
+            </article>
+        </div>
+        {% else %}
+        <div class="col-12">
+            <div class="card admin-card shadow-sm p-5 text-center">
+                <h5 class="mb-2">No hay medicamentos registrados</h5>
+                <p class="text-muted mb-0">Crea un nuevo medicamento para comenzar a gestionar el inventario de forma visual.</p>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- Modal Nuevo/Editar Medicamento -->
+<div class="modal fade" id="modalMedicamento" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title" id="modalMedicamentoTitle"><i class="fas fa-pills"></i> Nuevo Medicamento</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="formMedicamento" enctype="multipart/form-data">
+                    <input type="hidden" id="medicamento_id" name="id_medicamento">
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label for="codigo_barras">Código de Barras *</label>
+                            <input type="text" id="codigo_barras" name="codigo_barras" class="form-control" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label for="nombre_comercial">Nombre Comercial *</label>
+                            <input type="text" id="nombre_comercial" name="nombre_comercial" class="form-control" required>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <label for="nombre_generico">Nombre Genérico</label>
+                            <input type="text" id="nombre_generico" name="nombre_generico" class="form-control">
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label for="principio_activo">Principio Activo</label>
+                            <input type="text" id="principio_activo" name="principio_activo" class="form-control">
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label for="categoria">Categoría</label>
+                            <input type="text" id="categoria" name="categoria" class="form-control" placeholder="Ej: Analgésicos">
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <label for="concentracion">Concentración</label>
+                            <input type="text" id="concentracion" name="concentracion" class="form-control" placeholder="Ej: 500mg">
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label for="forma_farmaceutica">Forma Farmacéutica</label>
+                            <select id="forma_farmaceutica" name="forma_farmaceutica" class="form-select">
+                                <option value="">Seleccionar...</option>
+                                <option value="Tableta">Tableta</option>
+                                <option value="Cápsula">Cápsula</option>
+                                <option value="Jarabe">Jarabe</option>
+                                <option value="Inyectable">Inyectable</option>
+                                <option value="Crema">Crema</option>
+                                <option value="Inhalador">Inhalador</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label for="presentacion">Presentación</label>
+                            <input type="text" id="presentacion" name="presentacion" class="form-control" placeholder="Ej: Caja x 20">
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <label for="precio_compra">Precio Compra (Bs.)</label>
+                            <input type="number" id="precio_compra" name="precio_compra" class="form-control" step="0.01" min="0">
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label for="precio_venta">Precio Venta (Bs.) *</label>
+                            <input type="number" id="precio_venta" name="precio_venta" class="form-control" step="0.01" min="0" required>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label for="stock_minimo">Stock Mínimo</label>
+                            <input type="number" id="stock_minimo" name="stock_minimo" class="form-control" value="10" min="0">
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-12 mb-3">
+                            <label for="descripcion">Descripción</label>
+                            <textarea id="descripcion" name="descripcion" class="form-control" rows="2" placeholder="Descripción opcional del medicamento..."></textarea>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-12 mb-3">
+                            <label for="imagen" class="form-label">Imagen del Medicamento</label>
+                            <input type="file" id="imagen" name="imagen" class="form-control" accept="image/*" onchange="previewImagen(event)">
+                            <div id="imagen_preview_container" class="mt-2 text-center" style="display:none;">
+                                <img id="imagen_preview" src="" alt="Vista previa de imagen" class="img-thumbnail" style="max-height: 120px;">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <div class="form-check">
+                                <input type="checkbox" id="requiere_receta" name="requiere_receta" class="form-check-input" value="1">
+                                <label class="form-check-label">Requiere Receta Médica</label>
+                            </div>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <div class="form-check">
+                                <input type="checkbox" id="requiere_refrigeracion" name="requiere_refrigeracion" class="form-check-input" value="1">
+                                <label class="form-check-label">Requiere Refrigeración</label>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button class="btn btn-primary" onclick="guardarMedicamento()">
+                    <i class="fas fa-save"></i> Guardar
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Stock por Sucursal -->
+<div class="modal fade" id="modalStockSucursal" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-info text-white">
+                <h5 class="modal-title"><i class="fas fa-boxes"></i> Stock por Sucursal</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="stockSucursalBody">
+                <div class="text-center">Cargando...</div>
+            </div>
+            <div class="modal-footer" id="stockSucursalFooter" style="display: none;">
+                <button class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button class="btn btn-info text-white" id="btn-guardar-stock">
+                    <i class="fas fa-save"></i> Guardar Stock
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+    // Editar medicamento
+    $(document).on('click', '.btn-editar-medicamento', function() {
+        var btn = $(this);
+        $('#modalMedicamentoTitle').html('<i class="fas fa-edit"></i> Editar Medicamento');
+        $('#medicamento_id').val(btn.data('id'));
+        $('#codigo_barras').val(btn.data('codigo'));
+        $('#nombre_comercial').val(btn.data('nombre'));
+        $('#nombre_generico').val(btn.data('generico'));
+        $('#principio_activo').val(btn.data('principio'));
+        $('#concentracion').val(btn.data('concentracion'));
+        $('#forma_farmaceutica').val(btn.data('forma'));
+        $('#presentacion').val(btn.data('presentacion'));
+        $('#precio_compra').val(btn.data('precio-compra'));
+        $('#precio_venta').val(btn.data('precio-venta'));
+        $('#stock_minimo').val(btn.data('stock-minimo'));
+        $('#requiere_receta').prop('checked', btn.data('receta') === 1);
+        $('#requiere_refrigeracion').prop('checked', btn.data('refrigeracion') === 1);
+        $('#descripcion').val(btn.data('descripcion'));
+        $('#categoria').val(btn.data('categoria'));
+        
+        var imgUrl = btn.data('imagen');
+        if (imgUrl && imgUrl !== 'default_medicamento.png' && imgUrl !== 'placeholder.svg') {
+            $('#imagen_preview').attr('src', '/static/img/' + imgUrl);
+            $('#imagen_preview_container').show();
+        } else {
+            $('#imagen_preview_container').hide();
+        }
+        
+        $('#modalMedicamento').modal('show');
+    });
+    
+    // Ver stock por sucursal
+    $(document).on('click', '.btn-ver-stock', function() {
+        var id = $(this).data('id');
+        var nombre = $(this).data('nombre');
+        $('#stockSucursalBody').html('<div class="text-center">Cargando stock para ' + nombre + '...</div>');
+        $('#stockSucursalFooter').hide();
+        $('#modalStockSucursal').modal('show');
+        
+        $.ajax({
+            url: '/api/medicamentos/stock/' + id,
+            method: 'GET',
+            success: function(response) {
+                var html = '<h6>Manejo de Stock: ' + nombre + '</h6>';
+                html += '<div class="table-responsive"><table class="table table-sm table-hover align-middle" id="stockSucursalTable">';
+                html += '<thead><tr><th>Sucursal</th><th style="width: 120px;">Stock Actual</th><th style="width: 120px;">Stock Mínimo</th><th>Ubicación</th></tr></thead><tbody>';
+                
+                if (response.stock && response.stock.length > 0) {
+                    for (var i = 0; i < response.stock.length; i++) {
+                        var s = response.stock[i];
+                        html += '<tr data-sucursal-id="' + s.id_sucursal + '">';
+                        html += '<td><strong>' + (s.sucursal || 'N/A') + '</strong></td>';
+                        html += '<td><input type="number" class="form-control form-control-sm stock-input" value="' + (s.cantidad || 0) + '" min="0"></td>';
+                        html += '<td><input type="number" class="form-control form-control-sm stock-min-input" value="' + (s.stock_minimo || 5) + '" min="0"></td>';
+                        html += '<td><input type="text" class="form-control form-control-sm ubicacion-input" value="' + (s.ubicacion || '') + '" placeholder="Pasillo/Estante..."></td>';
+                        html += '</tr>';
+                    }
+                } else {
+                    html += '<tr><td colspan="4" class="text-center">No hay sucursales registradas</td></tr>';
+                }
+                html += '</tbody></table></div>';
+                $('#stockSucursalBody').html(html);
+                
+                if (response.stock && response.stock.length > 0) {
+                    $('#btn-guardar-stock').data('id-medicamento', id);
+                    $('#stockSucursalFooter').show();
+                }
+            },
+            error: function() {
+                $('#stockSucursalBody').html('<div class="alert alert-danger">Error al cargar stock</div>');
+            }
+        });
+    });
+    
+    // Guardar stock manual
+    $(document).on('click', '#btn-guardar-stock', function() {
+        var id_med = $(this).data('id-medicamento');
+        var stocks = [];
+        
+        $('#stockSucursalTable tbody tr').each(function() {
+            var row = $(this);
+            var id_sucursal = row.data('sucursal-id');
+            if (id_sucursal) {
+                var stock_actual = row.find('.stock-input').val();
+                var stock_minimo = row.find('.stock-min-input').val();
+                var ubicacion = row.find('.ubicacion-input').val();
+                
+                stocks.push({
+                    id_sucursal: parseInt(id_sucursal),
+                    stock_actual: parseInt(stock_actual) || 0,
+                    stock_minimo: parseInt(stock_minimo) || 5,
+                    ubicacion: ubicacion || ''
+                });
+            }
+        });
+        
+        mostrarLoading();
+        $.ajax({
+            url: '/api/medicamentos/guardar-stock',
+            method: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify({ id_medicamento: id_med, stocks: stocks }),
+            success: function(response) {
+                if (response.success) {
+                    mostrarNotificacion('Stock actualizado correctamente', 'success');
+                    $('#modalStockSucursal').modal('hide');
+                    setTimeout(function() { location.reload(); }, 1000);
+                } else {
+                    mostrarNotificacion(response.error || 'Error al guardar stock', 'danger');
+                }
+            },
+            error: function(xhr) {
+                var msg = xhr.responseJSON ? xhr.responseJSON.error : 'Error al guardar stock';
+                mostrarNotificacion(msg, 'danger');
+            },
+            complete: function() {
+                ocultarLoading();
+            }
+        });
+    });
+    
+    // Desactivar medicamento
+    $(document).on('click', '.btn-desactivar', function() {
+        var id = $(this).data('id');
+        if (confirm('¿Desactivar este medicamento? No estará disponible para la venta.')) {
+            cambiarEstadoMedicamento(id, false);
+        }
+    });
+    
+    // Activar medicamento
+    $(document).on('click', '.btn-activar', function() {
+        var id = $(this).data('id');
+        if (confirm('¿Activar este medicamento?')) {
+            cambiarEstadoMedicamento(id, true);
+        }
+    });
+});
+
+function previewImagen(event) {
+    var reader = new FileReader();
+    reader.onload = function(){
+        var output = document.getElementById('imagen_preview');
+        output.src = reader.result;
+        $('#imagen_preview_container').show();
+    };
+    if(event.target.files[0]) {
+        reader.readAsDataURL(event.target.files[0]);
+    }
+}
+
+function resetFormulario() {
+    $('#modalMedicamentoTitle').html('<i class="fas fa-pills"></i> Nuevo Medicamento');
+    $('#formMedicamento')[0].reset();
+    $('#medicamento_id').val('');
+    $('#requiere_receta').prop('checked', false);
+    $('#requiere_refrigeracion').prop('checked', false);
+    $('#stock_minimo').val(10);
+    $('#imagen_preview_container').hide();
+    $('#imagen_preview').attr('src', '');
+    $('#categoria').val('');
+}
+
+function guardarMedicamento() {
+    var id = $('#medicamento_id').val();
+    var url = id ? '/api/medicamentos/actualizar' : '/api/medicamentos/crear';
+    
+    mostrarLoading();
+    var formData = new FormData($('#formMedicamento')[0]);
+    
+    $.ajax({
+        url: url,
+        method: 'POST',
+        data: formData,
+        processData: false,
+        contentType: false,
+        success: function(response) {
+            if (response.success) {
+                mostrarNotificacion(id ? 'Medicamento actualizado' : 'Medicamento creado', 'success');
+                setTimeout(function() { location.reload(); }, 1500);
+            } else {
+                mostrarNotificacion(response.error || 'Error al guardar', 'danger');
+            }
+        },
+        error: function(xhr) {
+            var msg = xhr.responseJSON ? xhr.responseJSON.error : 'Error al guardar';
+            mostrarNotificacion(msg, 'danger');
+        },
+        complete: function() {
+            ocultarLoading();
+            $('#modalMedicamento').modal('hide');
+        }
+    });
+}
+
+function cambiarEstadoMedicamento(id, activo) {
+    mostrarLoading();
+    
+    $.ajax({
+        url: '/api/medicamentos/cambiar-estado',
+        method: 'POST',
+        contentType: 'application/json',
+        data: JSON.stringify({ id_medicamento: id, activo: activo }),
+        success: function(response) {
+            if (response.success) {
+                mostrarNotificacion('Estado actualizado', 'success');
+                setTimeout(function() { location.reload(); }, 1000);
+            } else {
+                mostrarNotificacion(response.error || 'Error al cambiar estado', 'danger');
+            }
+        },
+        complete: function() {
+            ocultarLoading();
+        }
+    });
+}
+
+function buscarMedicamentos() {
+    var search = $('#searchMedicamento').val();
+    var receta = $('#filtroReceta').val();
+    var activo = $('#filtroActivo').val();
+    window.location.href = '/admin/medicamentos?search=' + encodeURIComponent(search) + '&receta=' + receta + '&activo=' + activo;
+}
+
+function exportarMedicamentos() {
+    var search = $('#searchMedicamento').val();
+    var receta = $('#filtroReceta').val();
+    var activo = $('#filtroActivo').val();
+    window.location.href = '/api/medicamentos/exportar?search=' + encodeURIComponent(search) + '&receta=' + receta + '&activo=' + activo;
+}
+
+function mostrarNotificacion(mensaje, tipo) {
+    var icono = tipo === 'success' ? 'check-circle' : (tipo === 'danger' ? 'exclamation-circle' : 'info-circle');
+    var alertDiv = $(
+        '<div class="alert alert-' + tipo + ' alert-dismissible fade show position-fixed top-0 end-0 m-3" ' +
+        'style="z-index: 9999; min-width: 300px;" role="alert">' +
+        '<i class="fas fa-' + icono + ' me-2"></i>' +
+        mensaje +
+        '<button type="button" class="btn-close" data-bs-dismiss="alert"></button>' +
+        '</div>'
+    );
+    $('body').append(alertDiv);
+    setTimeout(function() { 
+        alertDiv.fadeOut('slow', function() { 
+            $(this).remove(); 
+        }); 
+    }, 3000);
+}
+
+function mostrarLoading() {
+    if ($('.spinner-overlay').length === 0) {
+        $('body').append(
+            '<div class="spinner-overlay position-fixed top-0 start-0 w-100 h-100 bg-dark bg-opacity-50 d-flex justify-content-center align-items-center" ' +
+            'style="z-index: 9999;">' +
+            '<div class="spinner-border text-light" role="status" style="width: 3rem; height: 3rem;">' +
+            '<span class="visually-hidden">Cargando...</span>' +
+            '</div>' +
+            '</div>'
+        );
+    }
+}
+
+function ocultarLoading() {
+    $('.spinner-overlay').fadeOut('fast', function() { 
+        $(this).remove(); 
+    });
+}
+</script>
+{% endblock %}
+{% endblock %}

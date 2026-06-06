@@ -1,0 +1,307 @@
+{% extends "base.html" %}
+{% block title %}Proveedores - Farmacias Bolivia{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="mb-1"><i class="fas fa-truck-loading"></i> Gestión de Proveedores</h2>
+            <p class="text-muted mb-0">Administra tus proveedores y consulta el historial de compras.</p>
+        </div>
+        <button class="btn btn-primary" onclick="abrirModalProveedor()">
+            <i class="fas fa-plus me-2"></i> Nuevo Proveedor
+        </button>
+    </div>
+
+    <!-- KPIs -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="card admin-card p-3 text-center">
+                <div class="text-muted small text-uppercase mb-1">Total Proveedores</div>
+                <div class="h3 mb-0 fw-bold">{{ proveedores|length }}</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card admin-card p-3 text-center">
+                <div class="text-muted small text-uppercase mb-1">Con Compras</div>
+                <div class="h3 mb-0 fw-bold text-success">{{ proveedores|selectattr('total_compras','gt',0)|list|length }}</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card admin-card p-3 text-center">
+                <div class="text-muted small text-uppercase mb-1">Total Invertido</div>
+                <div class="h3 mb-0 fw-bold text-primary">Bs. {{ "%.0f"|format(proveedores|sum(attribute='monto_total')|float) }}</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card admin-card p-3 text-center">
+                <div class="text-muted small text-uppercase mb-1">Sin Compras</div>
+                <div class="h3 mb-0 fw-bold text-warning">{{ proveedores|selectattr('total_compras','eq',0)|list|length }}</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Buscador -->
+    <div class="card admin-card mb-4">
+        <div class="card-body">
+            <div class="input-group">
+                <span class="input-group-text"><i class="fas fa-search"></i></span>
+                <input type="text" id="buscadorProveedor" class="form-control"
+                       placeholder="Buscar por NIT, razón social o contacto...">
+            </div>
+        </div>
+    </div>
+
+    <!-- Tabla de Proveedores -->
+    <div class="card admin-card shadow-sm">
+        <div class="card-header bg-primary text-white d-flex justify-content-between align-items-center">
+            <h5 class="mb-0"><i class="fas fa-list"></i> Lista de Proveedores</h5>
+            <span class="badge bg-light text-dark">{{ proveedores|length }} registros</span>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0" id="tablaProveedores">
+                    <thead class="table-light">
+                        <tr>
+                            <th>NIT</th>
+                            <th>Razón Social</th>
+                            <th>Contacto</th>
+                            <th>Teléfono</th>
+                            <th>Compras</th>
+                            <th>Monto Total</th>
+                            <th class="text-center">Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for prov in proveedores %}
+                        <tr class="fila-proveedor"
+                            data-nit="{{ prov.nit|lower }}"
+                            data-nombre="{{ prov.razon_social|lower }}"
+                            data-contacto="{{ (prov.contacto or '')|lower }}">
+                            <td><span class="badge bg-secondary">{{ prov.nit }}</span></td>
+                            <td>
+                                <strong>{{ prov.razon_social }}</strong>
+                                {% if prov.direccion %}
+                                <div class="text-muted small"><i class="fas fa-map-marker-alt me-1"></i>{{ prov.direccion }}</div>
+                                {% endif %}
+                            </td>
+                            <td>{{ prov.contacto or '—' }}</td>
+                            <td>{{ prov.telefono or '—' }}</td>
+                            <td>
+                                <span class="badge {{ 'bg-success' if prov.total_compras > 0 else 'bg-light text-muted' }}">
+                                    {{ prov.total_compras }}
+                                </span>
+                            </td>
+                            <td><strong>Bs. {{ "%.2f"|format(prov.monto_total|float) }}</strong></td>
+                            <td class="text-center">
+                                <div class="btn-group btn-group-sm">
+                                    <button class="btn btn-outline-info" onclick="verCompras({{ prov.id_proveedor }}, '{{ prov.razon_social }}')"
+                                            title="Ver compras">
+                                        <i class="fas fa-history"></i>
+                                    </button>
+                                    <button class="btn btn-outline-primary" onclick="editarProveedor({{ prov|tojson }})"
+                                            title="Editar">
+                                        <i class="fas fa-edit"></i>
+                                    </button>
+                                    <button class="btn btn-outline-danger" onclick="eliminarProveedor({{ prov.id_proveedor }}, '{{ prov.razon_social }}', {{ prov.total_compras }})"
+                                            title="Eliminar">
+                                        <i class="fas fa-trash"></i>
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="7" class="text-center py-5">
+                                <i class="fas fa-truck-loading fa-3x text-muted mb-3 d-block"></i>
+                                <span class="text-muted">No hay proveedores registrados. ¡Agrega el primero!</span>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Crear/Editar Proveedor -->
+<div class="modal fade" id="modalProveedor" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title" id="modalProveedorTitulo">
+                    <i class="fas fa-truck-loading me-2"></i> Nuevo Proveedor
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="formProveedor">
+                    <input type="hidden" id="prov_id" name="id_proveedor">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">NIT <span class="text-danger">*</span></label>
+                        <input type="text" id="prov_nit" class="form-control" placeholder="12345678" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Razón Social <span class="text-danger">*</span></label>
+                        <input type="text" id="prov_razon_social" class="form-control" placeholder="Empresa S.R.L." required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Dirección</label>
+                        <textarea id="prov_direccion" class="form-control" rows="2" placeholder="Av. ..."></textarea>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-semibold">Teléfono</label>
+                            <input type="text" id="prov_telefono" class="form-control" placeholder="2-XXXXXXX">
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-semibold">Persona de Contacto</label>
+                            <input type="text" id="prov_contacto" class="form-control" placeholder="Nombre del contacto">
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button class="btn btn-primary" onclick="guardarProveedor()">
+                    <i class="fas fa-save me-1"></i> Guardar
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Historial de Compras -->
+<div class="modal fade" id="modalCompras" tabindex="-1">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-info text-white">
+                <h5 class="modal-title"><i class="fas fa-history me-2"></i> Historial de Compras — <span id="nombreProveedorCompras"></span></h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body" id="bodyCompras">
+                <div class="text-center py-4"><div class="spinner-border text-primary"></div></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% block extra_js %}
+<script>
+// Buscador en tiempo real
+document.getElementById('buscadorProveedor').addEventListener('input', function() {
+    const q = this.value.toLowerCase().trim();
+    document.querySelectorAll('.fila-proveedor').forEach(function(row) {
+        const match = (row.dataset.nit + row.dataset.nombre + row.dataset.contacto).includes(q);
+        row.style.display = match ? '' : 'none';
+    });
+});
+
+function abrirModalProveedor() {
+    document.getElementById('modalProveedorTitulo').innerHTML = '<i class="fas fa-truck-loading me-2"></i> Nuevo Proveedor';
+    document.getElementById('formProveedor').reset();
+    document.getElementById('prov_id').value = '';
+    new bootstrap.Modal(document.getElementById('modalProveedor')).show();
+}
+
+function editarProveedor(prov) {
+    document.getElementById('modalProveedorTitulo').innerHTML = '<i class="fas fa-edit me-2"></i> Editar Proveedor';
+    document.getElementById('prov_id').value           = prov.id_proveedor;
+    document.getElementById('prov_nit').value          = prov.nit || '';
+    document.getElementById('prov_razon_social').value = prov.razon_social || '';
+    document.getElementById('prov_direccion').value    = prov.direccion || '';
+    document.getElementById('prov_telefono').value     = prov.telefono || '';
+    document.getElementById('prov_contacto').value     = prov.contacto || '';
+    new bootstrap.Modal(document.getElementById('modalProveedor')).show();
+}
+
+function guardarProveedor() {
+    const id = document.getElementById('prov_id').value;
+    const payload = {
+        id_proveedor:  id || null,
+        nit:           document.getElementById('prov_nit').value.trim(),
+        razon_social:  document.getElementById('prov_razon_social').value.trim(),
+        direccion:     document.getElementById('prov_direccion').value.trim(),
+        telefono:      document.getElementById('prov_telefono').value.trim(),
+        contacto:      document.getElementById('prov_contacto').value.trim()
+    };
+
+    if (!payload.nit || !payload.razon_social) {
+        alert('NIT y Razón Social son requeridos');
+        return;
+    }
+
+    const url = id ? '/api/proveedores/actualizar' : '/api/proveedores/crear';
+    fetch(url, {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(payload)
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data.success) {
+            bootstrap.Modal.getInstance(document.getElementById('modalProveedor')).hide();
+            location.reload();
+        } else {
+            alert('Error: ' + (data.error || 'Error al guardar'));
+        }
+    });
+}
+
+function eliminarProveedor(id, nombre, totalCompras) {
+    if (totalCompras > 0) {
+        alert('⚠️ No se puede eliminar "' + nombre + '" porque tiene ' + totalCompras + ' compra(s) asociada(s).');
+        return;
+    }
+    if (!confirm('¿Eliminar el proveedor "' + nombre + '"? Esta acción no se puede deshacer.')) return;
+
+    fetch('/api/proveedores/eliminar', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({id_proveedor: id})
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data.success) {
+            location.reload();
+        } else {
+            alert('Error: ' + (data.error || 'Error al eliminar'));
+        }
+    });
+}
+
+function verCompras(id, nombre) {
+    document.getElementById('nombreProveedorCompras').textContent = nombre;
+    document.getElementById('bodyCompras').innerHTML = '<div class="text-center py-4"><div class="spinner-border text-primary"></div></div>';
+    new bootstrap.Modal(document.getElementById('modalCompras')).show();
+
+    fetch('/api/proveedores/compras/' + id)
+        .then(r => r.json())
+        .then(data => {
+            if (data.success && data.compras.length > 0) {
+                let html = '<div class="table-responsive"><table class="table table-hover table-sm">';
+                html += '<thead class="table-dark"><tr><th>ID</th><th>Fecha</th><th>Sucursal</th><th>Factura</th><th>Productos</th><th>Total</th></tr></thead><tbody>';
+                data.compras.forEach(c => {
+                    html += `<tr>
+                        <td><span class="badge bg-secondary">#${c.id_compra}</span></td>
+                        <td>${c.fecha ? c.fecha.split('T')[0] : '—'}</td>
+                        <td>${c.sucursal_nombre || '—'}</td>
+                        <td>${c.factura_numero || '—'}</td>
+                        <td>${c.num_productos}</td>
+                        <td><strong>Bs. ${parseFloat(c.total).toFixed(2)}</strong></td>
+                    </tr>`;
+                });
+                html += '</tbody></table></div>';
+                document.getElementById('bodyCompras').innerHTML = html;
+            } else {
+                document.getElementById('bodyCompras').innerHTML = '<div class="alert alert-info text-center"><i class="fas fa-info-circle me-2"></i>Este proveedor no tiene compras registradas.</div>';
+            }
+        })
+        .catch(() => {
+            document.getElementById('bodyCompras').innerHTML = '<div class="alert alert-danger">Error al cargar las compras.</div>';
+        });
+}
+</script>
+{% endblock %}
+{% endblock %}

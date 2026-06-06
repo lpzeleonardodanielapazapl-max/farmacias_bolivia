@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+
+{% block title %}Registro de Cliente - Farmacias Bolivia{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <!-- Tarjeta con Glassmorphism Premium -->
+            <div class="card card-glass shadow-soft border-0 rounded-xl overflow-hidden mt-4">
+                
+                <!-- Encabezado con Degradado de Marca -->
+                <div class="p-4 text-center text-white" style="background: linear-gradient(135deg, var(--color-primary), var(--color-accent));">
+                    <div class="avatar-circle mb-2 shadow-soft" style="background: rgba(255,255,255,0.2); width: 60px; height: 60px;">
+                        <i class="fas fa-user-plus fs-3"></i>
+                    </div>
+                    <h3 class="mb-1 fw-bold">Registro de Cliente</h3>
+                    <p class="mb-0 small text-white-50">Únete a nuestra experiencia digital de salud premium</p>
+                </div>
+                
+                <div class="card-body p-4">
+                    <form method="POST" action="{{ url_for('registro_cliente') }}" class="validar-form">
+                        
+                        <!-- Primera Fila: CI e Email -->
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="reg_ci" class="form-label fw-semibold mb-1">
+                                    <i class="fas fa-id-card text-primary me-1"></i> CI (Cédula de Identidad) *
+                                </label>
+                                <input id="reg_ci" type="text" class="form-control input-modern" name="ci" 
+                                       placeholder="Ej: 12345678" required>
+                            </div>
+                            
+                            <div class="col-md-6 mb-3">
+                                <label for="reg_email" class="form-label fw-semibold mb-1">
+                                    <i class="fas fa-envelope text-primary me-1"></i> Correo Electrónico *
+                                </label>
+                                <input id="reg_email" type="email" class="form-control input-modern" name="email" 
+                                       placeholder="correo@ejemplo.com" required>
+                            </div>
+                        </div>
+                        
+                        <!-- Segunda Fila: Nombres y Apellidos -->
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <label for="reg_nombre" class="form-label fw-semibold mb-1">
+                                    <i class="fas fa-user text-primary me-1"></i> Nombre(s) *
+                                </label>
+                                <input id="reg_nombre" type="text" class="form-control input-modern" name="nombre" 
+                                       placeholder="Nombre" required>
+                            </div>
+                            
+                            <div class="col-md-4 mb-3">
+                                <label for="reg_apellido_paterno" class="form-label fw-semibold mb-1">
+                                    <i class="fas fa-user text-primary me-1"></i> Apellido Paterno *
+                                </label>
+                                <input id="reg_apellido_paterno" type="text" class="form-control input-modern" name="apellido_paterno" 
+                                       placeholder="Apellido Paterno" required>
+                            </div>
+                            
+                            <div class="col-md-4 mb-3">
+                                <label for="reg_apellido_materno" class="form-label fw-semibold mb-1">
+                                    <i class="fas fa-user text-primary me-1"></i> Apellido Materno
+                                </label>
+                                <input id="reg_apellido_materno" type="text" class="form-control input-modern" name="apellido_materno" 
+                                       placeholder="Apellido Materno">
+                            </div>
+                        </div>
+                        
+                        <!-- Tercera Fila: Teléfono y Dirección -->
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label for="reg_telefono" class="form-label fw-semibold mb-1">
+                                    <i class="fas fa-phone text-primary me-1"></i> Teléfono
+                                </label>
+                                <input id="reg_telefono" type="tel" class="form-control input-modern" name="telefono" 
+                                       placeholder="Ej: 71234567">
+                            </div>
+                            
+                            <div class="col-md-6 mb-3">
+                                <label for="reg_direccion" class="form-label fw-semibold mb-1">
+                                    <i class="fas fa-map-marker-alt text-primary me-1"></i> Dirección de Entrega
+                                </label>
+                                <input id="reg_direccion" type="text" class="form-control input-modern" name="direccion" 
+                                       placeholder="Calle, número, zona de entrega">
+                            </div>
+                        </div>
+                        
+                        <!-- Cuarta Fila: Contraseña con Ojo Interactivo -->
+                        <div class="row">
+                            <div class="col-md-12 mb-3">
+                                <label for="reg_password" class="form-label fw-semibold mb-1">
+                                    <i class="fas fa-key text-primary me-1"></i> Elige tu Contraseña de Acceso *
+                                </label>
+                                <div class="input-group">
+                                    <input id="reg_password" type="password" class="form-control input-modern border-end-0" name="password" 
+                                           placeholder="Crea una contraseña segura" required 
+                                           style="border-top-right-radius: 0 !important; border-bottom-right-radius: 0 !important;">
+                                    <button class="btn btn-outline-light btn-toggle-password" type="button" 
+                                            style="border-top-right-radius: 16px !important; border-bottom-right-radius: 16px !important; border: 1px solid rgba(15,23,42,0.12); border-left: none; background: var(--surface);">
+                                        <i class="fas fa-eye text-primary" id="togglePasswordIcon"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="alert alert-info small rounded-4 shadow-soft border-0 mt-3 p-3" 
+                             style="background: rgba(39, 182, 168, 0.08); border-left: 4px solid var(--color-accent) !important; color: var(--text-default);">
+                            <i class="fas fa-info-circle me-1 text-accent"></i> 
+                            Al registrarte aceptas nuestros <a href="#" class="alert-link text-decoration-underline text-accent">términos y condiciones</a>.
+                            Tus datos de salud y pedidos serán tratados con la máxima confidencialidad.
+                        </div>
+                        
+                        <!-- Botones de Acción -->
+                        <div class="row mt-4 g-3">
+                            <div class="col-md-6 order-md-2">
+                                <button type="submit" class="btn btn-primary btn-pill w-100 shadow-soft" style="background: linear-gradient(135deg, var(--color-primary), var(--color-accent)); border: none; padding: 0.8rem 1.5rem;">
+                                    <i class="fas fa-check-circle me-2"></i>Registrarme
+                                </button>
+                            </div>
+                            <div class="col-md-6 order-md-1">
+                                <a href="{{ url_for('login') }}" class="btn btn-outline-light btn-pill w-100 fw-bold" style="padding: 0.8rem 1.5rem; border-color: rgba(15,23,42,0.12); color: var(--text-default);">
+                                    <i class="fas fa-arrow-left me-2"></i>Ya tengo una cuenta
+                                </a>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% block extra_js %}
+<script>
+    $(document).ready(function() {
+        // Controlar la visibilidad de la contraseña
+        $('.btn-toggle-password').on('click', function() {
+            var passwordField = $('#reg_password');
+            var icon = $('#togglePasswordIcon');
+            
+            if (passwordField.attr('type') === 'password') {
+                passwordField.attr('type', 'text');
+                icon.removeClass('fa-eye').addClass('fa-eye-slash');
+            } else {
+                passwordField.attr('type', 'password');
+                icon.removeClass('fa-eye-slash').addClass('fa-eye');
+            }
+        });
+    });
+</script>
+{% endblock %}
+{% endblock %}

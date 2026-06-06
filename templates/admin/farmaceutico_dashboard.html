@@ -1,0 +1,315 @@
+{% extends "base.html" %}
+{% block title %}Panel Farmacéutico - Farmacias Bolivia{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="mb-1"><i class="fas fa-user-md"></i> Panel del Farmacéutico</h2>
+            <p class="text-muted mb-0">Gestiona recetas, pedidos activos y monitorea el inventario en tiempo real.</p>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="{{ url_for('admin_pedidos') }}" class="btn btn-outline-primary">
+                <i class="fas fa-truck me-2"></i>Todos los Pedidos
+            </a>
+            <a href="{{ url_for('admin_inventario') }}" class="btn btn-outline-secondary">
+                <i class="fas fa-boxes me-2"></i>Inventario
+            </a>
+        </div>
+    </div>
+
+    <!-- KPIs -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="card admin-card p-4 border-start border-danger border-4">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <div class="text-muted small text-uppercase">Recetas Pendientes</div>
+                        <div class="h2 mb-0 fw-bold text-danger">{{ recetas_pendientes|length }}</div>
+                    </div>
+                    <i class="fas fa-file-medical fa-2x text-danger opacity-50"></i>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card admin-card p-4 border-start border-warning border-4">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <div class="text-muted small text-uppercase">Pedidos Activos</div>
+                        <div class="h2 mb-0 fw-bold text-warning">{{ pedidos_activos|length }}</div>
+                    </div>
+                    <i class="fas fa-shipping-fast fa-2x text-warning opacity-50"></i>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card admin-card p-4 border-start border-danger border-4">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <div class="text-muted small text-uppercase">Stock Crítico</div>
+                        <div class="h2 mb-0 fw-bold text-danger">{{ stock_critico|length }}</div>
+                    </div>
+                    <i class="fas fa-exclamation-triangle fa-2x text-danger opacity-50"></i>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card admin-card p-4 border-start border-info border-4">
+                <div class="d-flex align-items-center justify-content-between">
+                    <div>
+                        <div class="text-muted small text-uppercase">Últ. Movimientos</div>
+                        <div class="h2 mb-0 fw-bold text-info">{{ movimientos|length }}</div>
+                    </div>
+                    <i class="fas fa-exchange-alt fa-2x text-info opacity-50"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <!-- Recetas Pendientes de Revisión -->
+        <div class="col-lg-6">
+            <div class="card admin-card h-100">
+                <div class="card-header bg-danger text-white d-flex justify-content-between align-items-center">
+                    <h6 class="mb-0"><i class="fas fa-file-medical me-2"></i> Recetas Pendientes de Revisión</h6>
+                    <span class="badge bg-white text-danger">{{ recetas_pendientes|length }}</span>
+                </div>
+                <div class="card-body p-0">
+                    {% if recetas_pendientes %}
+                    <div class="list-group list-group-flush">
+                        {% for pedido in recetas_pendientes %}
+                        <div class="list-group-item p-3">
+                            <div class="d-flex justify-content-between align-items-start">
+                                <div>
+                                    <div class="fw-bold">{{ pedido.numero_pedido }}</div>
+                                    <div class="small text-muted">
+                                        <i class="fas fa-user me-1"></i>{{ pedido.cliente_nombre }}
+                                        &nbsp;|&nbsp;
+                                        <i class="fas fa-phone me-1"></i>{{ pedido.telefono or 'N/A' }}
+                                    </div>
+                                    <div class="small text-muted">
+                                        <i class="fas fa-clock me-1"></i>
+                                        {{ pedido.fecha.strftime('%d/%m/%Y %H:%M') if pedido.fecha else 'N/A' }}
+                                    </div>
+                                    <div class="fw-semibold text-primary mt-1">Bs. {{ "%.2f"|format(pedido.total|float) }}</div>
+                                </div>
+                                <div class="d-flex flex-column gap-1">
+                                    {% if pedido.receta_medica_url %}
+                                    <a href="/api/recetas/ver/{{ pedido.receta_medica_url }}" target="_blank"
+                                       class="btn btn-sm btn-outline-info">
+                                        <i class="fas fa-eye me-1"></i>Ver Receta
+                                    </a>
+                                    {% else %}
+                                    <span class="badge bg-secondary">Sin imagen</span>
+                                    {% endif %}
+                                    <button class="btn btn-sm btn-success"
+                                            onclick="cambiarEstado({{ pedido.id_pedido }}, 'CONFIRMADO')">
+                                        <i class="fas fa-check me-1"></i>Aprobar
+                                    </button>
+                                    <button class="btn btn-sm btn-danger"
+                                            onclick="cambiarEstado({{ pedido.id_pedido }}, 'CANCELADO')">
+                                        <i class="fas fa-times me-1"></i>Rechazar
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div class="text-center py-5 text-muted">
+                        <i class="fas fa-check-circle fa-3x text-success mb-3 d-block"></i>
+                        No hay recetas pendientes de revisión
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Pedidos Activos -->
+        <div class="col-lg-6">
+            <div class="card admin-card h-100">
+                <div class="card-header bg-warning d-flex justify-content-between align-items-center">
+                    <h6 class="mb-0"><i class="fas fa-shipping-fast me-2"></i> Pedidos Activos</h6>
+                    <span class="badge bg-dark">{{ pedidos_activos|length }}</span>
+                </div>
+                <div class="card-body p-0">
+                    {% if pedidos_activos %}
+                    <div class="list-group list-group-flush">
+                        {% for pedido in pedidos_activos %}
+                        <div class="list-group-item p-3">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <div class="fw-bold">{{ pedido.numero_pedido }}</div>
+                                    <div class="small text-muted">{{ pedido.cliente_nombre }}</div>
+                                    <div class="small text-muted">
+                                        {{ pedido.fecha.strftime('%d/%m/%Y %H:%M') if pedido.fecha else 'N/A' }}
+                                    </div>
+                                </div>
+                                <div class="text-end">
+                                    <div class="fw-semibold text-primary">Bs. {{ "%.2f"|format(pedido.total|float) }}</div>
+                                    {% set estado_colors = {
+                                        'CONFIRMADO': 'primary',
+                                        'PREPARANDO': 'warning',
+                                        'EN_CAMINO':  'info'
+                                    } %}
+                                    <span class="badge bg-{{ estado_colors.get(pedido.estado, 'secondary') }}">
+                                        {{ pedido.estado }}
+                                    </span>
+                                    {% if pedido.estado == 'CONFIRMADO' %}
+                                    <div class="mt-1">
+                                        <button class="btn btn-xs btn-outline-warning"
+                                                onclick="cambiarEstado({{ pedido.id_pedido }}, 'PREPARANDO')">
+                                            → Preparando
+                                        </button>
+                                    </div>
+                                    {% elif pedido.estado == 'PREPARANDO' %}
+                                    <div class="mt-1">
+                                        <button class="btn btn-xs btn-outline-info"
+                                                onclick="cambiarEstado({{ pedido.id_pedido }}, 'EN_CAMINO')">
+                                            → En Camino
+                                        </button>
+                                    </div>
+                                    {% elif pedido.estado == 'EN_CAMINO' %}
+                                    <div class="mt-1">
+                                        <button class="btn btn-xs btn-outline-success"
+                                                onclick="cambiarEstado({{ pedido.id_pedido }}, 'ENTREGADO')">
+                                            → Entregado
+                                        </button>
+                                    </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div class="text-center py-5 text-muted">
+                        <i class="fas fa-inbox fa-3x mb-3 d-block"></i>
+                        No hay pedidos activos en este momento
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Stock Crítico -->
+        <div class="col-lg-6">
+            <div class="card admin-card">
+                <div class="card-header bg-danger text-white d-flex justify-content-between align-items-center">
+                    <h6 class="mb-0"><i class="fas fa-exclamation-triangle me-2"></i> Alertas de Stock Crítico</h6>
+                    <a href="{{ url_for('admin_inventario') }}" class="btn btn-sm btn-outline-light">Ver todo</a>
+                </div>
+                <div class="card-body p-0">
+                    {% if stock_critico %}
+                    <div class="table-responsive">
+                        <table class="table table-sm table-hover mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Medicamento</th>
+                                    <th>Sucursal</th>
+                                    <th>Stock</th>
+                                    <th>Mínimo</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for item in stock_critico[:10] %}
+                                <tr>
+                                    <td><strong>{{ item.nombre_comercial }}</strong></td>
+                                    <td>{{ item.sucursal }}</td>
+                                    <td>
+                                        <span class="badge bg-danger">{{ item.stock_actual }}</span>
+                                    </td>
+                                    <td>{{ item.stock_minimo }}</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="text-center py-4 text-muted">
+                        <i class="fas fa-check-double fa-2x text-success mb-2 d-block"></i>
+                        Stock en niveles normales
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Últimos Movimientos de Inventario -->
+        <div class="col-lg-6">
+            <div class="card admin-card">
+                <div class="card-header bg-info text-white">
+                    <h6 class="mb-0"><i class="fas fa-exchange-alt me-2"></i> Últimos Movimientos de Inventario</h6>
+                </div>
+                <div class="card-body p-0">
+                    {% if movimientos %}
+                    <div class="table-responsive">
+                        <table class="table table-sm table-hover mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Tipo</th>
+                                    <th>Medicamento</th>
+                                    <th>Cantidad</th>
+                                    <th>Fecha</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for mov in movimientos %}
+                                <tr>
+                                    <td>
+                                        <span class="badge bg-{{ 'success' if mov.tipo == 'ENTRADA' else ('danger' if mov.tipo == 'SALIDA' else 'warning') }}">
+                                            {{ mov.tipo }}
+                                        </span>
+                                    </td>
+                                    <td>{{ mov.nombre_comercial }}</td>
+                                    <td>{{ mov.cantidad }}</td>
+                                    <td class="small text-muted">
+                                        {{ mov.fecha.strftime('%d/%m %H:%M') if mov.fecha else 'N/A' }}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                    {% else %}
+                    <div class="text-center py-4 text-muted">
+                        <i class="fas fa-history fa-2x mb-2 d-block"></i>
+                        Sin movimientos recientes
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% block extra_js %}
+<script>
+function cambiarEstado(pedidoId, nuevoEstado) {
+    const acciones = {
+        'CONFIRMADO': 'aprobar la receta y confirmar',
+        'CANCELADO':  'rechazar y cancelar',
+        'PREPARANDO': 'marcar como Preparando',
+        'EN_CAMINO':  'marcar como En Camino',
+        'ENTREGADO':  'marcar como Entregado'
+    };
+    if (!confirm(`¿Deseas ${acciones[nuevoEstado] || nuevoEstado} el pedido #${pedidoId}?`)) return;
+
+    fetch('/api/pedidos/cambiar-estado', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({pedido_id: pedidoId, estado: nuevoEstado})
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data.success) {
+            location.reload();
+        } else {
+            alert('Error: ' + (data.error || 'No se pudo actualizar'));
+        }
+    })
+    .catch(() => alert('Error de conexión'));
+}
+</script>
+{% endblock %}
+{% endblock %}

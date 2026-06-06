@@ -1,0 +1,451 @@
+{% extends "base.html" %}
+{% block title %}Sucursales - Farmacias Bolivia{% endblock %}
+
+{% block content %}
+<div class="container-fluid py-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2 class="mb-1"><i class="fas fa-store"></i> Gestión de Sucursales</h2>
+            <p class="text-muted mb-0">Administra sucursales, consulta su inventario, pedidos y ventas en tiempo real.</p>
+        </div>
+        <button class="btn btn-primary" onclick="abrirModalSucursal()">
+            <i class="fas fa-plus me-2"></i> Nueva Sucursal
+        </button>
+    </div>
+
+    <!-- KPIs Generales -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="card admin-card p-3 text-center">
+                <div class="text-muted small text-uppercase">Total Sucursales</div>
+                <div class="h3 fw-bold mb-0">{{ sucursales|length }}</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card admin-card p-3 text-center">
+                <div class="text-muted small text-uppercase">Total Ventas</div>
+                <div class="h3 fw-bold mb-0 text-success">{{ sucursales|sum(attribute='num_ventas') }}</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card admin-card p-3 text-center">
+                <div class="text-muted small text-uppercase">Productos en Stock</div>
+                <div class="h3 fw-bold mb-0 text-info">{{ sucursales|sum(attribute='num_productos') }}</div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card admin-card p-3 text-center">
+                <div class="text-muted small text-uppercase">Ciudades</div>
+                <div class="h3 fw-bold mb-0 text-primary">{{ sucursales|map(attribute='ciudad')|unique|list|length }}</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Buscador Interno -->
+    <div class="card admin-card mb-4">
+        <div class="card-body">
+            <div class="row g-2 align-items-center">
+                <div class="col-md-6">
+                    <div class="input-group">
+                        <span class="input-group-text"><i class="fas fa-search"></i></span>
+                        <input type="text" id="buscadorSucursal" class="form-control"
+                               placeholder="Buscar por nombre, ciudad o encargado...">
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <select id="filtroCiudad" class="form-select">
+                        <option value="">Todas las ciudades</option>
+                        {% for ciudad in sucursales|map(attribute='ciudad')|unique|sort %}
+                        <option value="{{ ciudad|lower }}">{{ ciudad }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="col-md-3 text-end">
+                    <span id="resultadosCount" class="text-muted small">{{ sucursales|length }} sucursales</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tarjetas de Sucursales -->
+    <div class="row g-4" id="contenedorSucursales">
+        {% for sucursal in sucursales %}
+        <div class="col-xl-4 col-lg-6 tarjeta-sucursal"
+             data-nombre="{{ sucursal.nombre|lower }}"
+             data-ciudad="{{ sucursal.ciudad|lower }}"
+             data-encargado="{{ (sucursal.encargado or '')|lower }}">
+            <article class="card admin-card h-100">
+                <div class="card-body">
+                    <!-- Header -->
+                    <div class="d-flex justify-content-between align-items-start mb-3">
+                        <div>
+                            <h5 class="mb-1">
+                                <i class="fas fa-map-marker-alt text-primary me-2"></i>{{ sucursal.nombre }}
+                            </h5>
+                            <span class="badge bg-light text-dark">
+                                <i class="fas fa-city me-1"></i>{{ sucursal.ciudad }}
+                            </span>
+                        </div>
+                        <div class="d-flex gap-1">
+                            <span class="badge bg-success">Activa</span>
+                        </div>
+                    </div>
+
+                    <!-- Detalles -->
+                    <div class="row g-2 mb-3">
+                        <div class="col-12">
+                            <div class="text-muted small"><i class="fas fa-map me-1"></i>Dirección</div>
+                            <div class="small">{{ sucursal.direccion }}</div>
+                        </div>
+                        <div class="col-6">
+                            <div class="text-muted small"><i class="fas fa-phone me-1"></i>Teléfono</div>
+                            <div>{{ sucursal.telefono or '—' }}</div>
+                        </div>
+                        <div class="col-6">
+                            <div class="text-muted small"><i class="fas fa-user-tie me-1"></i>Encargado</div>
+                            <div>{{ sucursal.encargado or '—' }}</div>
+                        </div>
+                    </div>
+
+                    <!-- Mini Stats -->
+                    <div class="d-flex gap-2 mb-3">
+                        <div class="flex-fill text-center bg-light rounded p-2">
+                            <div class="fw-bold text-info">{{ sucursal.num_productos }}</div>
+                            <div class="text-muted" style="font-size:0.75rem">Productos</div>
+                        </div>
+                        <div class="flex-fill text-center bg-light rounded p-2">
+                            <div class="fw-bold text-success">{{ sucursal.num_ventas }}</div>
+                            <div class="text-muted" style="font-size:0.75rem">Ventas</div>
+                        </div>
+                        <div class="flex-fill text-center bg-light rounded p-2">
+                            <div class="fw-bold text-primary">#{{ sucursal.id_sucursal }}</div>
+                            <div class="text-muted" style="font-size:0.75rem">ID</div>
+                        </div>
+                    </div>
+
+                    <!-- Acciones -->
+                    <div class="d-flex flex-wrap gap-2 pt-2 border-top">
+                        <button class="btn btn-sm btn-outline-info flex-fill"
+                                onclick="abrirTabsSucursal({{ sucursal.id_sucursal }}, '{{ sucursal.nombre }}', 'inventario')">
+                            <i class="fas fa-boxes me-1"></i>Inventario
+                        </button>
+                        <button class="btn btn-sm btn-outline-warning flex-fill"
+                                onclick="abrirTabsSucursal({{ sucursal.id_sucursal }}, '{{ sucursal.nombre }}', 'pedidos')">
+                            <i class="fas fa-truck me-1"></i>Pedidos
+                        </button>
+                        <button class="btn btn-sm btn-outline-success flex-fill"
+                                onclick="abrirTabsSucursal({{ sucursal.id_sucursal }}, '{{ sucursal.nombre }}', 'ventas')">
+                            <i class="fas fa-receipt me-1"></i>Ventas
+                        </button>
+                        <button class="btn btn-sm btn-outline-primary"
+                                onclick='editarSucursal({{ sucursal|tojson }})'>
+                            <i class="fas fa-edit"></i>
+                        </button>
+                        <button class="btn btn-sm btn-outline-danger"
+                                onclick="eliminarSucursal({{ sucursal.id_sucursal }}, '{{ sucursal.nombre }}', {{ sucursal.num_ventas }})">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                </div>
+            </article>
+        </div>
+        {% else %}
+        <div class="col-12">
+            <div class="card admin-card text-center py-5">
+                <i class="fas fa-store fa-3x text-muted mb-3"></i>
+                <h5>No hay sucursales registradas</h5>
+                <p class="text-muted">Crea tu primera sucursal para empezar.</p>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- Modal Crear/Editar Sucursal -->
+<div class="modal fade" id="modalSucursal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title" id="tituloModalSucursal">
+                    <i class="fas fa-store me-2"></i>Nueva Sucursal
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body">
+                <form id="formSucursal">
+                    <input type="hidden" id="suc_id" name="id_sucursal">
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Nombre <span class="text-danger">*</span></label>
+                        <input type="text" id="suc_nombre" class="form-control" placeholder="Sopocachi" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Dirección <span class="text-danger">*</span></label>
+                        <textarea id="suc_direccion" class="form-control" rows="2" placeholder="Av. ..." required></textarea>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-semibold">Ciudad <span class="text-danger">*</span></label>
+                            <input type="text" id="suc_ciudad" class="form-control" placeholder="La Paz" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-semibold">Teléfono</label>
+                            <input type="text" id="suc_telefono" class="form-control" placeholder="2-XXXXXXX">
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-semibold">Encargado</label>
+                        <input type="text" id="suc_encargado" class="form-control" placeholder="Nombre del encargado">
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button class="btn btn-primary" onclick="guardarSucursal()">
+                    <i class="fas fa-save me-1"></i>Guardar
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Detalles (Tabs: Inventario / Pedidos / Ventas) -->
+<div class="modal fade" id="modalDetallesSucursal" tabindex="-1">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <div class="modal-header bg-dark text-white">
+                <h5 class="modal-title"><i class="fas fa-store me-2"></i><span id="nombreSucursalDetalle"></span></h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-0">
+                <!-- Buscador interno en modal -->
+                <div class="p-3 border-bottom">
+                    <div class="input-group input-group-sm">
+                        <span class="input-group-text"><i class="fas fa-search"></i></span>
+                        <input type="text" id="buscadorModal" class="form-control"
+                               placeholder="Buscar dentro de esta sección...">
+                    </div>
+                </div>
+                <!-- Tabs -->
+                <ul class="nav nav-tabs px-3 pt-2" id="tabsSucursal">
+                    <li class="nav-item">
+                        <button class="nav-link active" data-tab="inventario" onclick="cambiarTab(this, 'inventario')">
+                            <i class="fas fa-boxes me-1"></i>Inventario
+                        </button>
+                    </li>
+                    <li class="nav-item">
+                        <button class="nav-link" data-tab="pedidos" onclick="cambiarTab(this, 'pedidos')">
+                            <i class="fas fa-truck me-1"></i>Pedidos
+                        </button>
+                    </li>
+                    <li class="nav-item">
+                        <button class="nav-link" data-tab="ventas" onclick="cambiarTab(this, 'ventas')">
+                            <i class="fas fa-receipt me-1"></i>Ventas
+                        </button>
+                    </li>
+                </ul>
+                <div id="contenidoTabSucursal" class="p-3" style="min-height: 300px;">
+                    <div class="text-center py-5"><div class="spinner-border text-primary"></div></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% block extra_js %}
+<script>
+let sucursalActualId = null;
+let tabActual = 'inventario';
+
+// ── Buscador principal ──────────────────────────────
+function filtrarSucursales() {
+    const q      = document.getElementById('buscadorSucursal').value.toLowerCase().trim();
+    const ciudad = document.getElementById('filtroCiudad').value.toLowerCase();
+    let visible  = 0;
+    document.querySelectorAll('.tarjeta-sucursal').forEach(card => {
+        const matchQ = !q || (card.dataset.nombre + card.dataset.encargado).includes(q);
+        const matchC = !ciudad || card.dataset.ciudad === ciudad;
+        card.style.display = (matchQ && matchC) ? '' : 'none';
+        if (matchQ && matchC) visible++;
+    });
+    document.getElementById('resultadosCount').textContent = visible + ' sucursales';
+}
+document.getElementById('buscadorSucursal').addEventListener('input', filtrarSucursales);
+document.getElementById('filtroCiudad').addEventListener('change', filtrarSucursales);
+
+// ── CRUD Sucursal ───────────────────────────────────
+function abrirModalSucursal() {
+    document.getElementById('tituloModalSucursal').innerHTML = '<i class="fas fa-store me-2"></i>Nueva Sucursal';
+    document.getElementById('formSucursal').reset();
+    document.getElementById('suc_id').value = '';
+    new bootstrap.Modal(document.getElementById('modalSucursal')).show();
+}
+
+function editarSucursal(s) {
+    document.getElementById('tituloModalSucursal').innerHTML = '<i class="fas fa-edit me-2"></i>Editar Sucursal';
+    document.getElementById('suc_id').value        = s.id_sucursal;
+    document.getElementById('suc_nombre').value    = s.nombre || '';
+    document.getElementById('suc_direccion').value = s.direccion || '';
+    document.getElementById('suc_ciudad').value    = s.ciudad || '';
+    document.getElementById('suc_telefono').value  = s.telefono || '';
+    document.getElementById('suc_encargado').value = s.encargado || '';
+    new bootstrap.Modal(document.getElementById('modalSucursal')).show();
+}
+
+function guardarSucursal() {
+    const id = document.getElementById('suc_id').value;
+    const formData = new FormData();
+    if (id) formData.append('id_sucursal', id);
+    formData.append('nombre',    document.getElementById('suc_nombre').value.trim());
+    formData.append('direccion', document.getElementById('suc_direccion').value.trim());
+    formData.append('ciudad',    document.getElementById('suc_ciudad').value.trim());
+    formData.append('telefono',  document.getElementById('suc_telefono').value.trim());
+    formData.append('encargado', document.getElementById('suc_encargado').value.trim());
+
+    const url = id ? '/api/sucursales/actualizar' : '/api/sucursales/crear';
+    fetch(url, {method: 'POST', body: formData})
+        .then(r => r.json())
+        .then(data => {
+            if (data.success) {
+                bootstrap.Modal.getInstance(document.getElementById('modalSucursal')).hide();
+                location.reload();
+            } else {
+                alert('Error: ' + (data.error || 'Error al guardar'));
+            }
+        });
+}
+
+function eliminarSucursal(id, nombre, numVentas) {
+    if (numVentas > 0) {
+        alert(`⚠️ No se puede eliminar "${nombre}" porque tiene ${numVentas} venta(s) registrada(s).`);
+        return;
+    }
+    if (!confirm(`¿Eliminar la sucursal "${nombre}"? Esta acción no se puede deshacer.`)) return;
+    fetch('/api/sucursales/eliminar', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({id_sucursal: id})
+    })
+    .then(r => r.json())
+    .then(data => {
+        if (data.success) location.reload();
+        else alert('Error: ' + (data.error || 'No se pudo eliminar'));
+    });
+}
+
+// ── Tabs de detalle ─────────────────────────────────
+function abrirTabsSucursal(id, nombre, tab) {
+    sucursalActualId = id;
+    tabActual = tab;
+    document.getElementById('nombreSucursalDetalle').textContent = nombre;
+
+    // Actualizar tabs activos
+    document.querySelectorAll('#tabsSucursal .nav-link').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.tab === tab);
+    });
+
+    new bootstrap.Modal(document.getElementById('modalDetallesSucursal')).show();
+    cargarTab(tab);
+
+    // Buscador interno del modal
+    document.getElementById('buscadorModal').value = '';
+    document.getElementById('buscadorModal').addEventListener('input', function() {
+        const q = this.value.toLowerCase();
+        document.querySelectorAll('#contenidoTabSucursal tbody tr').forEach(row => {
+            row.style.display = row.textContent.toLowerCase().includes(q) ? '' : 'none';
+        });
+    });
+}
+
+function cambiarTab(btn, tab) {
+    tabActual = tab;
+    document.querySelectorAll('#tabsSucursal .nav-link').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    cargarTab(tab);
+}
+
+function cargarTab(tab) {
+    const body = document.getElementById('contenidoTabSucursal');
+    body.innerHTML = '<div class="text-center py-5"><div class="spinner-border text-primary"></div></div>';
+
+    const urls = {
+        inventario: `/api/sucursales/inventario/${sucursalActualId}`,
+        pedidos:    `/api/sucursales/pedidos/${sucursalActualId}`,
+        ventas:     `/api/sucursales/ventas/${sucursalActualId}`
+    };
+
+    fetch(urls[tab])
+        .then(r => r.json())
+        .then(data => {
+            if (tab === 'inventario') renderInventario(data, body);
+            else if (tab === 'pedidos') renderPedidos(data, body);
+            else renderVentas(data, body);
+        })
+        .catch(() => {
+            body.innerHTML = '<div class="alert alert-danger">Error al cargar datos.</div>';
+        });
+}
+
+function renderInventario(data, body) {
+    if (!data.success || !data.inventario.length) {
+        body.innerHTML = '<div class="alert alert-info text-center">No hay productos en inventario.</div>';
+        return;
+    }
+    let html = '<div class="table-responsive"><table class="table table-hover table-sm">';
+    html += '<thead class="table-dark"><tr><th>Medicamento</th><th>Stock</th><th>Mínimo</th><th>Precio</th><th>Estado</th></tr></thead><tbody>';
+    data.inventario.forEach(item => {
+        const color = item.estado_stock === 'CRITICO' ? 'danger' : item.estado_stock === 'BAJO' ? 'warning' : 'success';
+        html += `<tr>
+            <td><strong>${item.nombre_comercial}</strong><br><small class="text-muted">${item.nombre_generico||''}</small></td>
+            <td>${item.stock_actual}</td>
+            <td>${item.stock_minimo}</td>
+            <td>Bs. ${parseFloat(item.precio_actual).toFixed(2)}</td>
+            <td><span class="badge bg-${color}">${item.estado_stock}</span></td>
+        </tr>`;
+    });
+    html += '</tbody></table></div>';
+    body.innerHTML = html;
+}
+
+function renderPedidos(data, body) {
+    if (!data.success || !data.pedidos.length) {
+        body.innerHTML = '<div class="alert alert-info text-center">No hay pedidos para esta sucursal.</div>';
+        return;
+    }
+    const estadoColor = {PENDIENTE:'secondary',REVISION_RECETA:'warning',CONFIRMADO:'primary',PREPARANDO:'info',EN_CAMINO:'info',ENTREGADO:'success',CANCELADO:'danger'};
+    let html = '<div class="table-responsive"><table class="table table-hover table-sm">';
+    html += '<thead class="table-dark"><tr><th>N° Pedido</th><th>Cliente</th><th>Estado</th><th>Total</th><th>Fecha</th></tr></thead><tbody>';
+    data.pedidos.forEach(p => {
+        const color = estadoColor[p.estado] || 'secondary';
+        html += `<tr>
+            <td><span class="badge bg-secondary">${p.numero_pedido}</span></td>
+            <td>${p.cliente_nombre}</td>
+            <td><span class="badge bg-${color}">${p.estado}</span></td>
+            <td><strong>Bs. ${parseFloat(p.total).toFixed(2)}</strong></td>
+            <td>${p.fecha ? p.fecha.split('T')[0] : '—'}</td>
+        </tr>`;
+    });
+    html += '</tbody></table></div>';
+    body.innerHTML = html;
+}
+
+function renderVentas(data, body) {
+    if (!data.success || !data.ventas.length) {
+        body.innerHTML = '<div class="alert alert-info text-center">No hay ventas registradas para esta sucursal.</div>';
+        return;
+    }
+    let html = '<div class="table-responsive"><table class="table table-hover table-sm">';
+    html += '<thead class="table-dark"><tr><th>ID Venta</th><th>Cliente</th><th>Total</th><th>Fecha</th></tr></thead><tbody>';
+    data.ventas.forEach(v => {
+        html += `<tr>
+            <td><span class="badge bg-secondary">#${v.id_venta}</span></td>
+            <td>${v.cliente_nombre || 'Venta directa'}</td>
+            <td><strong>Bs. ${parseFloat(v.total).toFixed(2)}</strong></td>
+            <td>${v.fecha ? v.fecha.split('T')[0] : '—'}</td>
+        </tr>`;
+    });
+    html += '</tbody></table></div>';
+    body.innerHTML = html;
+}
+</script>
+{% endblock %}
+{% endblock %}

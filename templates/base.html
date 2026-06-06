@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Farmacias Bolivia{% endblock %}</title>
+    
+    <!-- Tipografías (Inter + Plus Jakarta Sans) -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&family=Plus+Jakarta+Sans:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Estilos personalizados -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/estilo.css') }}">
+    <!-- Theme tokens y utilidades (variables CSS y dark mode) -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- jQuery -->
+    <script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
+    
+    {% block extra_css %}{% endblock %}
+</head>
+<body class="theme-light">
+    <script>
+        (function() {
+            var tema = localStorage.getItem('theme') || 'light';
+            if (tema === 'dark') {
+                document.body.classList.remove('theme-light');
+                document.body.classList.add('theme-dark');
+            }
+        })();
+    </script>
+    <!-- Topbar flotante y fija arriba -->
+    <header class="topbar card-glass shadow-soft d-flex align-items-center justify-content-between px-3" role="banner">
+        <div class="d-flex align-items-center gap-3">
+            <a class="d-flex align-items-center text-decoration-none" href="{{ url_for('index') }}">
+                <div class="avatar-circle me-2" style="background:var(--surface)">
+                    <img src="{{ url_for('static', filename='img/logo.png') }}" alt="logo" style="width:28px; height:28px; object-fit:contain;">
+                </div>
+                <div class="d-none d-md-block brand-title">
+                    <strong class="text-uppercase" style="letter-spacing:.08em; font-size:0.95rem;">Farmacias Bolivia</strong>
+                    <div class="small brand-subtitle">Experiencia health-tech premium</div>
+                </div>
+            </a>
+        </div>
+
+        <div class="d-flex align-items-center gap-2 flex-wrap justify-content-end">
+            {% set active_route = request.endpoint %}
+            <nav class="d-flex align-items-center gap-2 overflow-auto flex-wrap" aria-label="Main navigation">
+                {% if session.tipo_usuario == 'admin' %}
+                    {% if session.rol == 'ADMIN' %}
+                        <a class="btn btn-soft btn-pill {% if active_route == 'admin_dashboard' %}active{% endif %}" href="{{ url_for('admin_dashboard') }}"><i class="fas fa-home me-2"></i>Inicio</a>
+                        
+                        <!-- Dropdown Productos -->
+                        <div class="nav-dropdown">
+                            <a class="btn btn-soft btn-pill nav-dropdown-toggle {% if active_route in ['admin_medicamentos', 'cliente_catalogo', 'admin_inventario', 'admin_proveedores'] %}active{% endif %}" href="#" role="button">
+                                <i class="fas fa-boxes me-2"></i>Productos <i class="fas fa-chevron-down icon-chevron ms-1"></i>
+                            </a>
+                            <ul class="nav-dropdown-menu">
+                                <li>
+                                    <a href="{{ url_for('admin_medicamentos') }}" class="nav-dropdown-item {% if active_route == 'admin_medicamentos' %}active{% endif %}">
+                                        <i class="fas fa-pills me-2"></i>Medicamentos
+                                    </a>
+                                </li>
+                                <li>
+                                    <a href="{{ url_for('cliente_catalogo') }}" class="nav-dropdown-item {% if active_route == 'cliente_catalogo' %}active{% endif %}">
+                                        <i class="fas fa-tags me-2"></i>Categorías
+                                    </a>
+                                </li>
+                                <li>
+                                    <a href="{{ url_for('admin_inventario') }}" class="nav-dropdown-item {% if active_route == 'admin_inventario' %}active{% endif %}">
+                                        <i class="fas fa-boxes me-2"></i>Stock
+                                    </a>
+                                </li>
+                                <li>
+                                    <a href="{{ url_for('admin_proveedores') }}" class="nav-dropdown-item {% if active_route == 'admin_proveedores' %}active{% endif %}">
+                                        <i class="fas fa-truck-loading me-2"></i>Proveedores
+                                    </a>
+                                </li>
+                            </ul>
+                        </div>
+
+                        <!-- Dropdown Ventas y Pedidos -->
+                        <div class="nav-dropdown">
+                            <a class="btn btn-soft btn-pill nav-dropdown-toggle {% if active_route in ['admin_ventas', 'admin_pedidos'] %}active{% endif %}" href="#" role="button">
+                                <i class="fas fa-shopping-cart me-2"></i>Ventas y Pedidos <i class="fas fa-chevron-down icon-chevron ms-1"></i>
+                            </a>
+                            <ul class="nav-dropdown-menu">
+                                <li>
+                                    <a href="{{ url_for('admin_ventas') }}" class="nav-dropdown-item {% if active_route == 'admin_ventas' %}active{% endif %}">
+                                        <i class="fas fa-cash-register me-2"></i>Ventas
+                                    </a>
+                                </li>
+                                <li>
+                                    <a href="{{ url_for('admin_pedidos') }}" class="nav-dropdown-item {% if active_route == 'admin_pedidos' %}active{% endif %}">
+                                        <i class="fas fa-shipping-fast me-2"></i>Pedidos
+                                    </a>
+                                </li>
+                            </ul>
+                        </div>
+
+                        <!-- Dropdown Gestión -->
+                        <div class="nav-dropdown">
+                            <a class="btn btn-soft btn-pill nav-dropdown-toggle {% if active_route in ['admin_sucursales', 'admin_clientes'] %}active{% endif %}" href="#" role="button">
+                                <i class="fas fa-tasks me-2"></i>Gestión <i class="fas fa-chevron-down icon-chevron ms-1"></i>
+                            </a>
+                            <ul class="nav-dropdown-menu">
+                                <li>
+                                    <a href="{{ url_for('admin_sucursales') }}" class="nav-dropdown-item {% if active_route == 'admin_sucursales' %}active{% endif %}">
+                                        <i class="fas fa-store me-2"></i>Sucursales
+                                    </a>
+                                </li>
+                                <li>
+                                    <a href="{{ url_for('admin_clientes') }}" class="nav-dropdown-item {% if active_route == 'admin_clientes' %}active{% endif %}">
+                                        <i class="fas fa-users me-2"></i>Clientes
+                                    </a>
+                                </li>
+                            </ul>
+                        </div>
+
+                        <a class="btn btn-soft btn-pill {% if active_route == 'admin_reportes' %}active{% endif %}" href="{{ url_for('admin_reportes') }}"><i class="fas fa-chart-bar me-2"></i>Reportes</a>
+                    {% elif session.rol == 'FARMACEUTICO' %}
+                        <a class="btn btn-soft btn-pill {% if active_route == 'farmaceutico_dashboard' %}active{% endif %}" href="{{ url_for('farmaceutico_dashboard') }}"><i class="fas fa-home me-2"></i>Inicio</a>
+                        <a class="btn btn-soft btn-pill {% if active_route == 'admin_inventario' %}active{% endif %}" href="{{ url_for('admin_inventario') }}"><i class="fas fa-boxes me-2"></i>Inventario</a>
+                        <a class="btn btn-soft btn-pill {% if active_route == 'admin_pedidos' %}active{% endif %}" href="{{ url_for('admin_pedidos') }}"><i class="fas fa-truck me-2"></i>Pedidos</a>
+                    {% elif session.rol == 'CAJERO' %}
+                        <a class="btn btn-soft btn-pill {% if active_route == 'admin_ventas' %}active{% endif %}" href="{{ url_for('admin_ventas') }}"><i class="fas fa-shopping-cart me-2"></i>Ventas</a>
+                    {% endif %}
+                {% elif session.tipo_usuario == 'cliente' %}
+                    <a class="btn btn-soft btn-pill {% if active_route == 'cliente_dashboard' %}active{% endif %}" href="{{ url_for('cliente_dashboard') }}"><i class="fas fa-home me-2"></i>Inicio</a>
+                    <a class="btn btn-soft btn-pill {% if active_route == 'cliente_catalogo' %}active{% endif %}" href="{{ url_for('cliente_catalogo') }}"><i class="fas fa-search me-2"></i>Catálogo</a>
+                    
+                    <!-- Dropdown Mi Cuenta (Cliente) -->
+                    <div class="nav-dropdown">
+                        <a class="btn btn-soft btn-pill nav-dropdown-toggle {% if active_route in ['cliente_mis_pedidos', 'cliente_favoritos', 'cliente_perfil'] %}active{% endif %}" href="#" role="button">
+                            <i class="fas fa-user-circle me-2"></i>Mi Cuenta <i class="fas fa-chevron-down icon-chevron ms-1"></i>
+                        </a>
+                        <ul class="nav-dropdown-menu">
+                            <li>
+                                <a href="{{ url_for('cliente_mis_pedidos') }}" class="nav-dropdown-item {% if active_route == 'cliente_mis_pedidos' %}active{% endif %}">
+                                    <i class="fas fa-shopping-bag me-2"></i>Mis Pedidos
+                                </a>
+                            </li>
+                            <li>
+                                <a href="{{ url_for('cliente_favoritos') }}" class="nav-dropdown-item {% if active_route == 'cliente_favoritos' %}active{% endif %}">
+                                    <i class="fas fa-heart me-2"></i>Favoritos
+                                </a>
+                            </li>
+                            <li>
+                                <a href="{{ url_for('cliente_perfil') }}" class="nav-dropdown-item {% if active_route == 'cliente_perfil' %}active{% endif %}">
+                                    <i class="fas fa-user me-2"></i>Perfil
+                                </a>
+                            </li>
+                        </ul>
+                    </div>
+                {% else %}
+                    <a class="btn btn-soft btn-pill {% if active_route == 'index' %}active{% endif %}" href="{{ url_for('index') }}"><i class="fas fa-home me-2"></i>Inicio</a>
+                    <a class="btn btn-soft btn-pill {% if active_route == 'cliente_catalogo' %}active{% endif %}" href="{{ url_for('cliente_catalogo') }}"><i class="fas fa-search me-2"></i>Catálogo</a>
+                {% endif %}
+            </nav>
+
+
+
+
+            {% if session.logged_in %}
+                <div class="d-flex align-items-center gap-2 flex-wrap">
+                    {% if session.tipo_usuario != 'admin' %}
+                    <a class="btn btn-light btn-pill position-relative cart-link" href="{{ url_for('cliente_carrito') }}">
+                        <i class="fas fa-shopping-cart"></i>
+                        <span id="carrito-count" class="badge bg-danger position-absolute top-0 start-100 translate-middle p-1" style="display:none; min-width:1.5rem; height:1.5rem; font-size:.72rem;">0</span>
+                    </a>
+                    
+                    <div class="dropdown">
+                        <button class="btn btn-light btn-pill position-relative dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false" data-bs-auto-close="outside" style="border:none;">
+                            <i class="fas fa-bell"></i>
+                            <span class="position-absolute top-0 start-100 translate-middle p-1 bg-danger border border-light rounded-circle" style="width: 10px; height: 10px;"><span class="visually-hidden">Nuevas alertas</span></span>
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end shadow-soft border-0 rounded-3 p-0" style="width: 320px; max-height: 400px; overflow-y: auto;">
+                            <li class="p-3 border-bottom bg-light rounded-top-3">
+                                <h6 class="mb-0 fw-bold">Notificaciones</h6>
+                            </li>
+                            <li class="p-3 border-bottom cursor-pointer">
+                                <div class="d-flex align-items-start gap-3">
+                                    <div class="fs-4" style="color: var(--color-accent)"><i class="fas fa-tags"></i></div>
+                                    <div>
+                                        <p class="mb-1 fw-bold" style="font-size:0.9rem;">¡Nuevas Ofertas!</p>
+                                        <p class="text-muted small mb-0">Revisa la sección de ofertas en el catálogo.</p>
+                                    </div>
+                                </div>
+                            </li>
+                            <li class="p-3 border-bottom cursor-pointer">
+                                <div class="d-flex align-items-start gap-3">
+                                    <div class="fs-4" style="color: var(--color-primary)"><i class="fas fa-box"></i></div>
+                                    <div>
+                                        <p class="mb-1 fw-bold" style="font-size:0.9rem;">Estado de Pedidos</p>
+                                        <p class="text-muted small mb-0">Mantente al tanto de tus compras pendientes.</p>
+                                    </div>
+                                </div>
+                            </li>
+                            <li class="p-2 text-center">
+                                <a href="{{ url_for('cliente_mis_pedidos') }}" class="btn btn-sm btn-link text-decoration-none">Ver mis pedidos</a>
+                            </li>
+                        </ul>
+                    </div>
+                    {% endif %}
+                    <div class="dropdown">
+                        <a class="btn btn-outline-light btn-pill" href="#" data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="fas fa-user-circle"></i>
+                        </a>
+                        <ul class="dropdown-menu dropdown-menu-end py-2">
+                            <li class="px-3 py-2 border-bottom">
+                                {% if session.tipo_usuario == 'admin' %}
+                                    <div><strong>{{ session.user_nombre }}</strong></div>
+                                    <div class="small text-muted">{{ session.rol }}</div>
+                                {% else %}
+                                    <div><strong>{{ session.cliente_nombre }}</strong></div>
+                                    <div class="small text-muted">Cliente</div>
+                                {% endif %}
+                            </li>
+                            <li><a class="dropdown-item text-danger" href="{{ url_for('logout') }}"><i class="fas fa-sign-out-alt me-2"></i>Cerrar Sesión</a></li>
+                        </ul>
+                    </div>
+                </div>
+            {% else %}
+                <div class="d-flex align-items-center gap-2 flex-wrap">
+                    <a href="{{ url_for('login') }}" class="btn btn-outline-primary btn-pill fw-bold px-4"><i class="fas fa-sign-in-alt me-2"></i>Ingresar</a>
+                </div>
+            {% endif %}
+            
+            <button id="btnThemeToggle" class="btn btn-outline-light btn-pill theme-toggle ms-2" type="button" aria-label="Cambiar tema">
+                <i class="fas fa-moon"></i>
+            </button>
+        </div>
+    </header>
+    
+    <main class="app-main">
+        <div class="container-fluid px-4">
+            <div class="page-header mb-4">
+                {% block page_header %}{% endblock %}
+            </div>
+
+            <!-- Flash Messages -->
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    <div class="mb-4">
+                        {% for category, message in messages %}
+                            <div class="alert alert-{{ category if category != 'message' else 'info' }} alert-dismissible fade show rounded-4 shadow-soft" role="alert">
+                                <i class="fas fa-{% if category == 'success' %}check-circle{% elif category == 'danger' %}exclamation-circle{% elif category == 'warning' %}exclamation-triangle{% else %}info-circle{% endif %} me-2"></i>
+                                {{ message }}
+                                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% endif %}
+            {% endwith %}
+
+            <div class="page-content">
+                {% block content %}{% endblock %}
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer-panel mt-5 py-5">
+        <div class="container-fluid px-4">
+            <div class="row gy-4">
+                <div class="col-md-4">
+                    <div class="footer-brand mb-3">
+                        <h5 class="mb-2">Farmacias Bolivia</h5>
+                        <p class="text-muted">Una experiencia de farmacia digital diseñada para clientes que esperan rapidez, transparencia y atención premium.</p>
+                    </div>
+                    <div class="d-flex gap-3">
+                        <a href="#" class="text-muted footer-link"><i class="fab fa-facebook-f"></i></a>
+                        <a href="#" class="text-muted footer-link"><i class="fab fa-instagram"></i></a>
+                        <a href="#" class="text-muted footer-link"><i class="fab fa-whatsapp"></i></a>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <h6 class="text-uppercase text-muted mb-3">Nuestras sucursales</h6>
+                    <ul class="list-unstyled footer-list">
+                        <li>Yungas</li>
+                        <li>Tembladerani</li>
+                        <li>Sopocachi</li>
+                        <li>Pasos de la Patria</li>
+                        <li>Faro Murillo</li>
+                    </ul>
+                </div>
+                <div class="col-md-4">
+                    <h6 class="text-uppercase text-muted mb-3">Atención al cliente</h6>
+                    <p class="mb-1">Lunes a Domingo: 8:00 - 22:00</p>
+                    <p class="mb-0">Tel: <a class="footer-link" href="tel:800171777">800-171-777</a></p>
+                </div>
+            </div>
+            <div class="footer-bottom text-center text-muted mt-4 pt-4 border-top">
+                <p class="mb-0">&copy; 2026 Farmacias Bolivia. Todos los derechos reservados.</p>
+            </div>
+        </div>
+    </footer>
+    
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- Scripts personalizados -->
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    
+    <script>
+    // Script simple para actualizar el contador del carrito
+    function actualizarCarrito() {
+        fetch('/api/carrito/count')
+            .then(function(response) {
+                return response.json();
+            })
+            .then(function(data) {
+                var contador = document.getElementById('carrito-count');
+                if (contador) {
+                    if (data.count > 0) {
+                        contador.textContent = data.count;
+                        contador.style.display = 'inline-block';
+                    } else {
+                        contador.style.display = 'none';
+                    }
+                }
+            })
+            .catch(function(error) {
+                console.log('Error:', error);
+            });
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+        actualizarCarrito();
+        
+        var themeButton = document.getElementById('btnThemeToggle');
+        if (themeButton) {
+            themeButton.addEventListener('click', function() {
+                var body = document.body;
+                var icon = this.querySelector('i');
+                
+                if (body.classList.contains('theme-dark')) {
+                    body.classList.remove('theme-dark');
+                    body.classList.add('theme-light');
+                    if (icon) {
+                        icon.classList.remove('fa-sun');
+                        icon.classList.add('fa-moon');
+                    }
+                    localStorage.setItem('theme', 'light');
+                } else {
+                    body.classList.remove('theme-light');
+                    body.classList.add('theme-dark');
+                    if (icon) {
+                        icon.classList.remove('fa-moon');
+                        icon.classList.add('fa-sun');
+                    }
+                    localStorage.setItem('theme', 'dark');
+                }
+            });
+            
+            // Sincronizar el icono de tema en la carga inicial
+            var temaActual = localStorage.getItem('theme') || 'light';
+            var icon = themeButton.querySelector('i');
+            if (icon) {
+                if (temaActual === 'dark') {
+                    icon.classList.remove('fa-moon');
+                    icon.classList.add('fa-sun');
+                } else {
+                    icon.classList.remove('fa-sun');
+                    icon.classList.add('fa-moon');
+                }
+            }
+        }
+    });
+   
+    </script>
+    
+    {% block extra_js %}{% endblock %}
+</body>
+</html>
